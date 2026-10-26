@@ -1,0 +1,54 @@
+/*
+ * Semantic tokens shared by all surfaces (guest, kitchen, admin).
+ * Neutral graphite base; colour comes from food photography and the brand
+ * accent. Status colours are reserved for status.
+ */
+:root {
+  --radius: 0.875rem;
+
+  --background: oklch(0.972 0.004 260);
+  --foreground: oklch(0.2 0.015 260);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+  --popover: oklch(1 0 0);
+  --popover-foreground: var(--foreground);
+  --primary: var(--brand);
+  --primary-foreground: var(--brand-foreground);
+  --secondary: oklch(0.94 0.006 260);
+  --secondary-foreground: oklch(0.25 0.015 260);
+  --muted: oklch(0.945 0.005 260);
+  --muted-foreground: oklch(0.5 0.018 260);
+  --accent: var(--brand-soft);
+  --accent-foreground: var(--brand-soft-foreground);
+  --destructive: oklch(0.56 0.21 27);
+  --destructive-foreground: oklch(0.985 0 0);
+  --border: oklch(0.905 0.007 260);
+  --input: oklch(0.88 0.008 260);
+  --ring: var(--brand);
+
+  /* status — kitchen urgency and order progress */
+  --status-new: var(--brand);
+  --status-waiting: oklch(0.76 0.15 75);
+  --status-late: oklch(0.6 0.21 27);
+  --status-ready: oklch(0.62 0.15 150);
+}
+
+.dark {
+  --background: oklch(0.165 0.012 260);
+  --foreground: oklch(0.955 0.005 260);
+  --card: oklch(0.21 0.014 260);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.23 0.015 260);
+  --popover-foreground: var(--foreground);
+  --secondary: oklch(0.27 0.015 260);
+  --secondary-foreground: oklch(0.93 0.005 260);
+  --muted: oklch(0.25 0.014 260);
+  --muted-foreground: oklch(0.7 0.015 260);
+  --destructive: oklch(0.65 0.2 25);
+  --border: oklch(0.29 0.014 260);
+  --input: oklch(0.34 0.015 260);
+
+  --status-waiting: oklch(0.8 0.15 80);
+  --status-late: oklch(0.66 0.2 27);
+  --status-ready: oklch(0.7 0.15 150);
+}

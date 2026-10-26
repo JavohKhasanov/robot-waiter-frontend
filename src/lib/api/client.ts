@@ -1,0 +1,60 @@
+const DEFAULT_TIMEOUT_MS = 10_000
+
+/** Error envelope from the server, or a transport failure (status 0). */
+export class ApiError extends Error {
+  readonly status: number
+  readonly code: string
+  readonly fields?: Record<string, string>
+
+  constructor(status: number, code: string, message: string, fields?: Record<string, string>, options?: ErrorOptions) {
+    super(message, options)
+    this.name = 'ApiError'
+    this.status = status
+    this.code = code
+    this.fields = fields
+  }
+
+  /** The request never got a response: offline, refused or timed out. */
+  get isTransport() {
+    return this.status === 0
+  }
+}
+
+type RequestOptions = Omit<RequestInit, 'body'> & {
+  body?: unknown
+  timeoutMs?: number
+}
+
+/** JSON request to the same-origin API. Every call has a timeout. */
+export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, body, signal, headers, ...rest } = opts
+  const timeout = AbortSignal.timeout(timeoutMs)
+
+  let res: Response
+  try {
+    res = await fetch(path, {
+      ...rest,
+      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      headers: {
+        Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...headers,
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (err) {
+    if (signal?.aborted) throw err // cancelled by the caller, not a failure
+    const timedOut = timeout.aborted
+    throw new ApiError(0, timedOut ? 'timeout' : 'network', timedOut ? 'Request timed out' : 'Network error', undefined, {
+      cause: err,
+    })
+  }
+
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string; fields?: Record<string, string> } } | null
+    const e = payload?.error
+    throw new ApiError(res.status, e?.code ?? 'http_error', e?.message ?? res.statusText, e?.fields)
+  }
+  if (res.status === 204) return undefined as T
+  return (await res.json()) as T
+}
