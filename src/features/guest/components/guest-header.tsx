@@ -1,9 +1,12 @@
+import { useNavigate } from '@tanstack/react-router'
+import { ReceiptText } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Table } from '@/lib/api/types'
 import { localeNames } from '@/lib/i18n/messages'
 import { cn } from '@/lib/utils'
+import { useDevice } from '@/stores/device'
 import { useCart } from '../cart-store'
 import { useGuest } from '../guest-context'
 
@@ -29,8 +32,31 @@ export function GuestHeader({ table, onOpenSettings }: Props) {
         <span className="text-lg font-semibold">{t('guest.table', { number: table.number })}</span>
         <span className="text-base opacity-75">{loc.text(table.name)}</span>
       </div>
-      <LanguageSwitch className="ml-auto" />
+      <MyOrders className="ml-auto" />
+      <LanguageSwitch />
     </header>
+  )
+}
+
+/** Way back to orders placed from this screen, e.g. after a reload. */
+function MyOrders({ className }: { className?: string }) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const latest = useDevice((s) => s.recentOrders[0])
+  if (!latest) return null
+  return (
+    <button
+      type="button"
+      onClick={() => void navigate({ to: '/guest/orders/$orderId', params: { orderId: latest.id } })}
+      className={cn(
+        'inline-flex h-14 items-center gap-2.5 rounded-full bg-muted px-5 text-base font-medium transition-transform active:scale-95',
+        className,
+      )}
+    >
+      <ReceiptText className="size-5" />
+      {t('guest.myOrders')}
+      <span className="tabular font-semibold">#{latest.number}</span>
+    </button>
   )
 }
 

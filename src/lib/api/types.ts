@@ -55,9 +55,50 @@ export type CreateOrderRequest = {
   items: { dish_id: string; quantity: number; note?: string }[]
 }
 
-export type GuestOrder = {
+export type OrderStatus =
+  | 'new'
+  | 'accepted'
+  | 'cooking'
+  | 'ready'
+  | 'loaded'
+  | 'delivering'
+  | 'at_table'
+  | 'delivered'
+  | 'not_received'
+  | 'closed'
+  | 'cancelled'
+
+export type OrderItem = {
+  id: string
+  dish_id: string
+  name: Text
+  unit_price: number
+  quantity: number
+  note?: string
+  ready_at: string | null
+}
+
+/** Same shape in REST responses and realtime messages. */
+export type Order = {
   id: string
   number: number
-  status: string
+  status: OrderStatus
+  /** Increases with every change; a lower version is stale. */
+  version: number
+  table: { id: string; number: number; name: Text }
+  currency: string
   total: number
+  guest_locale: string
+  note?: string
+  cancel_reason?: string
+  created_at: string
+  updated_at: string
+  closed_at?: string
+  items: OrderItem[]
+}
+
+export type KitchenBoard = {
+  orders: Order[]
+  thresholds: { warn_minutes: number; late_minutes: number }
+  server_time: string
 }

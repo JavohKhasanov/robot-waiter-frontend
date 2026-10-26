@@ -1,10 +1,11 @@
 import { useMutation } from '@tanstack/react-query'
+import { useNavigate } from '@tanstack/react-router'
 import { AlertCircle, Loader2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { guestApi } from '@/lib/api/guest'
+import { useDevice } from '@/stores/device'
 import { useCart } from '../cart-store'
 import { useGuest } from '../guest-context'
 import { useCartSummary } from './cart-panel'
@@ -22,6 +23,8 @@ export function ConfirmDialog({ open, onOpenChange }: Props) {
   const { lines, total } = useCartSummary()
   const ensurePendingKey = useCart((s) => s.ensurePendingKey)
   const clear = useCart((s) => s.clear)
+  const rememberOrder = useDevice((s) => s.rememberOrder)
+  const navigate = useNavigate()
 
   const send = useMutation({
     mutationFn: () =>
@@ -36,9 +39,10 @@ export function ConfirmDialog({ open, onOpenChange }: Props) {
         ensurePendingKey(),
       ),
     onSuccess: (order) => {
+      rememberOrder({ id: order.id, number: order.number, at: Date.now() })
       clear()
       onOpenChange(false)
-      toast.success(`#${order.number}`)
+      void navigate({ to: '/guest/orders/$orderId', params: { orderId: order.id } })
     },
   })
 

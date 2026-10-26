@@ -10,43 +10,76 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as GuestRouteRouteImport } from './routes/guest/route'
 import { Route as GuestIndexRouteImport } from './routes/guest/index'
+import { Route as KitchenIndexRouteImport } from './routes/kitchen/index'
+import { Route as GuestOrdersOrderIdRouteImport } from './routes/guest/orders.$orderId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const GuestIndexRoute = GuestIndexRouteImport.update({
-  id: '/guest/',
-  path: '/guest/',
+const GuestRouteRoute = GuestRouteRouteImport.update({
+  id: '/guest',
+  path: '/guest',
   getParentRoute: () => rootRouteImport,
+} as any)
+const GuestIndexRoute = GuestIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => GuestRouteRoute,
+} as any)
+const KitchenIndexRoute = KitchenIndexRouteImport.update({
+  id: '/kitchen/',
+  path: '/kitchen/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuestOrdersOrderIdRoute = GuestOrdersOrderIdRouteImport.update({
+  id: '/orders/$orderId',
+  path: '/orders/$orderId',
+  getParentRoute: () => GuestRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/guest': typeof GuestRouteRouteWithChildren
   '/guest/': typeof GuestIndexRoute
+  '/kitchen/': typeof KitchenIndexRoute
+  '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/guest': typeof GuestIndexRoute
+  '/kitchen': typeof KitchenIndexRoute
+  '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/guest': typeof GuestRouteRouteWithChildren
   '/guest/': typeof GuestIndexRoute
+  '/kitchen/': typeof KitchenIndexRoute
+  '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/guest/'
+  fullPaths: '/' | '/guest' | '/guest/' | '/kitchen/' | '/guest/orders/$orderId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/guest'
-  id: '__root__' | '/' | '/guest/'
+  to: '/' | '/guest' | '/kitchen' | '/guest/orders/$orderId'
+  id:
+    | '__root__'
+    | '/'
+    | '/guest'
+    | '/guest/'
+    | '/kitchen/'
+    | '/guest/orders/$orderId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  GuestIndexRoute: typeof GuestIndexRoute
+  GuestRouteRoute: typeof GuestRouteRouteWithChildren
+  KitchenIndexRoute: typeof KitchenIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +91,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guest': {
+      id: '/guest'
+      path: '/guest'
+      fullPath: '/guest'
+      preLoaderRoute: typeof GuestRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guest/': {
       id: '/guest/'
-      path: '/guest'
+      path: '/'
       fullPath: '/guest/'
       preLoaderRoute: typeof GuestIndexRouteImport
+      parentRoute: typeof GuestRouteRoute
+    }
+    '/kitchen/': {
+      id: '/kitchen/'
+      path: '/kitchen'
+      fullPath: '/kitchen/'
+      preLoaderRoute: typeof KitchenIndexRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/guest/orders/$orderId': {
+      id: '/guest/orders/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/guest/orders/$orderId'
+      preLoaderRoute: typeof GuestOrdersOrderIdRouteImport
+      parentRoute: typeof GuestRouteRoute
     }
   }
 }
 
+interface GuestRouteRouteChildren {
+  GuestIndexRoute: typeof GuestIndexRoute
+  GuestOrdersOrderIdRoute: typeof GuestOrdersOrderIdRoute
+}
+
+const GuestRouteRouteChildren: GuestRouteRouteChildren = {
+  GuestIndexRoute: GuestIndexRoute,
+  GuestOrdersOrderIdRoute: GuestOrdersOrderIdRoute,
+}
+
+const GuestRouteRouteWithChildren = GuestRouteRoute._addFileChildren(
+  GuestRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  GuestIndexRoute: GuestIndexRoute,
+  GuestRouteRoute: GuestRouteRouteWithChildren,
+  KitchenIndexRoute: KitchenIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

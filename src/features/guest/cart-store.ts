@@ -28,6 +28,8 @@ type CartState = {
   decrement: (dishId: string) => void
   remove: (dishId: string) => void
   clear: () => void
+  /** Ends the guest session: empty cart, restaurant default language. */
+  resetSession: () => void
   setLocale: (locale: string) => void
   ensurePendingKey: () => string
 }
@@ -63,6 +65,7 @@ export const useCart = create<CartState>()(
           update((lines) => lines.map((l) => (l.dishId === dishId ? { ...l, qty: clamp(l.qty - 1) } : l))),
         remove: (dishId) => update((lines) => lines.filter((l) => l.dishId !== dishId)),
         clear: () => set({ lines: [], pendingKey: null }),
+        resetSession: () => set({ lines: [], pendingKey: null, locale: null }),
         setLocale: (locale) => set({ locale }),
         ensurePendingKey: () => {
           const existing = get().pendingKey
