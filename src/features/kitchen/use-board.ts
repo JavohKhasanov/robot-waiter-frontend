@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ApiError } from '@/lib/api/client'
 import { kitchenApi } from '@/lib/api/kitchen'
+import { staffToken } from '@/lib/auth/staff'
 import type { KitchenBoard, Order, OrderStatus } from '@/lib/api/types'
 import { isOrderMessage, upsertOrder } from '@/lib/orders'
 import { useRealtime } from '@/lib/realtime/socket'
@@ -43,6 +44,7 @@ export function useBoard(onNewOrder: (o: Order) => void) {
       if (m.type === 'order.created') onNewOrder(order)
     },
     () => void qc.invalidateQueries({ queryKey: boardKey }),
+    async () => ({ access_token: await staffToken() }),
   )
 
   const columns = useMemo(() => {

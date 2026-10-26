@@ -17,20 +17,45 @@ type Handlers = {
   onState: (s: ConnectionState) => void
 }
 
+/**
+ * Credentials for the socket, fetched on every (re)connect: browsers cannot
+ * set headers on a WebSocket, and a token taken at first connect expires.
+ */
+export type SocketAuth = () => Promise<Record<string, string>>
+
 /** Opens a socket and keeps it open with jittered backoff. Returns a closer. */
-export function connect(channels: string[], h: Handlers): () => void {
+export function connect(channels: string[], h: Handlers, auth?: SocketAuth): () => void {
   const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-  const url = `${proto}://${location.host}/api/v1/ws?channels=${encodeURIComponent(channels.join(','))}`
+  const base = `${proto}://${location.host}/api/v1/ws`
   let ws: WebSocket | null = null
+  let connecting = false
   let attempt = 0
   let timer: number | undefined
   let stopped = false
 
-  const open = () => {
+  const retryLater = () => {
+    const delay = Math.min(10_000, 500 * 2 ** attempt) * (0.7 + Math.random() * 0.6)
+    attempt++
+    timer = window.setTimeout(open, delay)
+  }
+
+  const open = async () => {
     window.clearTimeout(timer)
-    if (stopped || (ws && ws.readyState <= WebSocket.OPEN)) return
+    if (stopped || connecting || (ws && ws.readyState <= WebSocket.OPEN)) return
     h.onState('connecting')
-    const sock = new WebSocket(url)
+    connecting = true
+    let params: Record<string, string>
+    try {
+      params = (await auth?.()) ?? {}
+    } catch {
+      connecting = false
+      if (!stopped) retryLater()
+      return
+    }
+    connecting = false
+    if (stopped) return
+    const query = new URLSearchParams({ channels: channels.join(','), ...params })
+    const sock = new WebSocket(`${base}?${query}`)
     ws = sock
     sock.onopen = () => {
       attempt = 0
@@ -47,21 +72,18 @@ export function connect(channels: string[], h: Handlers): () => void {
     sock.onclose = () => {
       if (ws === sock) ws = null
       h.onState('closed')
-      if (stopped) return
-      const delay = Math.min(10_000, 500 * 2 ** attempt) * (0.7 + Math.random() * 0.6)
-      attempt++
-      timer = window.setTimeout(open, delay)
+      if (!stopped) retryLater()
     }
     sock.onerror = () => sock.close()
   }
 
   // Do not wait out the backoff when the network or the screen comes back.
   const retryNow = () => {
-    if (document.visibilityState === 'visible' && !ws) open()
+    if (document.visibilityState === 'visible' && !ws) void open()
   }
   window.addEventListener('online', retryNow)
   document.addEventListener('visibilitychange', retryNow)
-  open()
+  void open()
 
   return () => {
     stopped = true
@@ -80,19 +102,24 @@ export function useRealtime(
   channels: string[],
   onMessage: (m: RealtimeMessage) => void,
   onSync: () => void,
+  auth?: SocketAuth,
 ): ConnectionState {
   const [state, setState] = useState<ConnectionState>('connecting')
-  const handlers = useRef({ onMessage, onSync })
-  handlers.current = { onMessage, onSync }
+  const handlers = useRef({ onMessage, onSync, auth })
+  handlers.current = { onMessage, onSync, auth }
   const key = channels.join(',')
 
   useEffect(() => {
     if (!key) return
-    return connect(key.split(','), {
-      onMessage: (m) => (m.type === 'resync' ? handlers.current.onSync() : handlers.current.onMessage(m)),
-      onSync: () => handlers.current.onSync(),
-      onState: setState,
-    })
+    return connect(
+      key.split(','),
+      {
+        onMessage: (m) => (m.type === 'resync' ? handlers.current.onSync() : handlers.current.onMessage(m)),
+        onSync: () => handlers.current.onSync(),
+        onState: setState,
+      },
+      () => handlers.current.auth?.() ?? Promise.resolve({}),
+    )
   }, [key])
 
   return state

@@ -36,6 +36,19 @@ device settings (table, theme). `?theme=dark|light|system` sets the theme.
 - Font: Onest, self-hosted. It covers Cyrillic and the Uzbek ʻ (U+02BB).
   Nothing loads from a CDN at runtime: the hall must work without internet.
 
+## Sign-in and pairing
+
+- **Kitchen** asks staff to sign in. The access token lives only in memory
+  (`src/lib/auth/staff.ts`); the refresh token is an httpOnly cookie, so a
+  reload signs in again silently. Concurrent refreshes share one request,
+  because the server rotates the cookie on every use.
+- **Robot screen** must be paired once: a manager or administrator types
+  their credentials on the screen and it receives a device key
+  (`src/lib/auth/device.ts`). No staff session stays on the screen. If the
+  server rejects the key, the screen returns to pairing.
+- Sockets get credentials as query parameters on every (re)connect, since
+  browsers cannot set headers on a WebSocket and tokens expire.
+
 ## Realtime
 
 `src/lib/realtime/socket.ts` keeps one WebSocket per screen with jittered

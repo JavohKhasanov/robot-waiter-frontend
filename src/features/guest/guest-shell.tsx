@@ -6,6 +6,7 @@ import { useDevice } from '@/stores/device'
 import { DeviceSettings } from './components/device-settings'
 import { DishDialog } from './components/dish-dialog'
 import { GuestHeader } from './components/guest-header'
+import { PairScreen } from './components/pair-screen'
 import { MenuError, MenuSkeleton, OfflineBanner } from './components/states'
 import { TableSetup } from './components/table-setup'
 import { GuestProvider } from './guest-context'
@@ -29,8 +30,9 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
   // Light by default, as on self-order kiosks: legible in daylight and
   // shows fewer reflections. Staff can switch a device to dark.
   useApplyTheme('light')
-  const menuQ = useMenuQuery()
-  const tablesQ = useTablesQuery()
+  const paired = useDevice((s) => s.deviceKey !== null)
+  const menuQ = useMenuQuery(paired)
+  const tablesQ = useTablesQuery(paired)
   const loc = useGuestLocale(menuQ.data)
   const tableId = useDevice((s) => s.tableId)
   const setTable = useDevice((s) => s.setTable)
@@ -54,7 +56,9 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
   )
 
   let body: ReactNode
-  if (menuQ.isPending || tablesQ.isPending) {
+  if (!paired) {
+    body = <PairScreen />
+  } else if (menuQ.isPending || tablesQ.isPending) {
     body = <MenuSkeleton />
   } else if (!menu || !tablesQ.data) {
     body = (

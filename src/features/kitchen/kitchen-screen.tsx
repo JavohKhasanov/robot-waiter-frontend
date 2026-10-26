@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useSurface } from '@/hooks/use-surface'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { useTick } from '@/hooks/use-tick'
+import { StaffGate } from '@/features/auth/staff-gate'
 import { useDevice } from '@/stores/device'
 import { BoardColumn } from './components/board-column'
 import { KitchenHeader } from './components/kitchen-header'
@@ -17,14 +18,24 @@ export function KitchenScreen() {
   useSurface('kitchen')
   // Dark by default: less glare in a bright kitchen, the KDS convention.
   useApplyTheme('dark')
-  const { t, i18n } = useTranslation()
+  const { i18n } = useTranslation()
   const locale = useDevice((s) => s.kitchenLocale)
-  const [started, setStarted] = useState(false)
 
   useEffect(() => {
     if (i18n.language !== locale) void i18n.changeLanguage(locale)
     document.documentElement.lang = locale
   }, [i18n, locale])
+
+  return (
+    <StaffGate>
+      <KitchenBoard locale={locale} />
+    </StaffGate>
+  )
+}
+
+function KitchenBoard({ locale }: { locale: string }) {
+  const { t } = useTranslation()
+  const [started, setStarted] = useState(false)
 
   const onNewOrder = useCallback(() => playNewOrderChime(), [])
   const { query, connection, columns, offsetMs } = useBoard(onNewOrder)

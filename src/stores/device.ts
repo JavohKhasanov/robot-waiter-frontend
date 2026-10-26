@@ -5,6 +5,10 @@ import { safeStorage } from '@/lib/storage'
 export type ThemePref = 'system' | 'light' | 'dark'
 
 type DeviceState = {
+  /** Key from pairing; sent with every guest request (TZ 10). */
+  deviceKey: string | null
+  /** The server stopped accepting the key; staff must pair again. */
+  deviceRevoked: boolean
   /** Table this screen stands at. Set by staff; later from the robot position. */
   tableId: string | null
   /** null: the surface's own default (guest light, kitchen dark). */
@@ -13,6 +17,8 @@ type DeviceState = {
   kitchenLocale: string
   /** Orders placed from this screen, newest first, so a reload can find them. */
   recentOrders: RecentOrder[]
+  setDeviceKey: (key: string) => void
+  unpair: (revoked: boolean) => void
   setTable: (id: string | null) => void
   setTheme: (t: ThemePref | null) => void
   setKitchenLocale: (l: string) => void
@@ -28,10 +34,14 @@ const RECENT_TTL_MS = 12 * 60 * 60 * 1000
 export const useDevice = create<DeviceState>()(
   persist(
     (set) => ({
+      deviceKey: null,
+      deviceRevoked: false,
       tableId: null,
       theme: null,
       kitchenLocale: 'uz',
       recentOrders: [],
+      setDeviceKey: (deviceKey) => set({ deviceKey, deviceRevoked: false }),
+      unpair: (deviceRevoked) => set({ deviceKey: null, deviceRevoked }),
       setTable: (tableId) => set({ tableId }),
       setTheme: (theme) => set({ theme }),
       setKitchenLocale: (kitchenLocale) => set({ kitchenLocale }),

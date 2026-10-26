@@ -1,4 +1,4 @@
-import { request } from './client'
+import { deviceRequest as request } from '@/lib/auth/device'
 import type { CreateOrderRequest, GuestMenu, Order, Table } from './types'
 
 const base = '/api/v1/guest'

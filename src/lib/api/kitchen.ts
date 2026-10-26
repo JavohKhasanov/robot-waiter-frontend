@@ -1,4 +1,4 @@
-import { request } from './client'
+import { staffRequest as request } from '@/lib/auth/staff'
 import type { KitchenBoard, Order } from './types'
 
 const base = '/api/v1/kitchen/orders'

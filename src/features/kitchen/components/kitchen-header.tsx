@@ -1,4 +1,6 @@
+import { LogOut } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { signOut, useStaff } from '@/lib/auth/staff'
 import { localeNames } from '@/lib/i18n/messages'
 import type { ConnectionState } from '@/lib/realtime/socket'
 import { cn } from '@/lib/utils'
@@ -15,6 +17,7 @@ export function KitchenHeader({ connection, now }: Props) {
   const { t } = useTranslation()
   const locale = useDevice((s) => s.kitchenLocale)
   const setLocale = useDevice((s) => s.setKitchenLocale)
+  const user = useStaff((s) => s.user)
   const live = connection === 'open'
   const clock = new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
@@ -51,6 +54,16 @@ export function KitchenHeader({ connection, now }: Props) {
         ))}
       </div>
       <time className="tabular text-[1.8rem] font-semibold">{clock}</time>
+      {user && (
+        <button
+          type="button"
+          onClick={() => void signOut()}
+          className="inline-flex h-12 items-center gap-2 rounded-full bg-muted px-4 text-base font-medium active:scale-95"
+        >
+          <span className="max-w-48 truncate">{user.name}</span>
+          <LogOut className="size-5" aria-label={t('auth.logout')} />
+        </button>
+      )}
     </header>
   )
 }

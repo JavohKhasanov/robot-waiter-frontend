@@ -11,6 +11,7 @@ import type { Order, OrderStatus } from '@/lib/api/types'
 import { isOrderMessage, newer } from '@/lib/orders'
 import { useRealtime } from '@/lib/realtime/socket'
 import { cn } from '@/lib/utils'
+import { useDevice } from '@/stores/device'
 import { Price } from './components/price'
 import { useGuest } from './guest-context'
 
@@ -58,6 +59,7 @@ export function OrderStatusScreen({ orderId }: { orderId: string }) {
       if (isOrderMessage(m.type) && m.data) qc.setQueryData<Order>(key, (cur) => newer(cur, m.data as Order))
     },
     () => void qc.invalidateQueries({ queryKey: key }),
+    async () => ({ device_key: useDevice.getState().deviceKey ?? '' }),
   )
 
   if (query.isPending) {

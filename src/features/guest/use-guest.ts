@@ -12,8 +12,9 @@ export const guestKeys = {
   tables: ['guest', 'tables'] as const,
 }
 
-export function useMenuQuery() {
+export function useMenuQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: guestKeys.menu,
     queryFn: ({ signal }) => guestApi.menu(signal),
     staleTime: 60_000,
@@ -21,8 +22,9 @@ export function useMenuQuery() {
   })
 }
 
-export function useTablesQuery() {
+export function useTablesQuery(enabled = true) {
   return useQuery({
+    enabled,
     queryKey: guestKeys.tables,
     queryFn: ({ signal }) => guestApi.tables(signal),
     staleTime: 5 * 60_000,
