@@ -15,7 +15,7 @@ type Props = {
 export function DeviceSettings({ open, onOpenChange }: Props) {
   const { t } = useTranslation()
   const { table, loc } = useGuest()
-  const theme = useDevice((s) => s.theme)
+  const theme = useDevice((s) => s.theme) ?? 'light'
   const setTheme = useDevice((s) => s.setTheme)
   const setTable = useDevice((s) => s.setTable)
   const themes: { value: ThemePref; label: string }[] = [

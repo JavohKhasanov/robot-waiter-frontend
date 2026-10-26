@@ -1,5 +1,25 @@
-node_modules
-dist
-*.local
+# dependencies
+node_modules/
+
+# build output
+dist/
+dist-ssr/
+*.tsbuildinfo
+.vite/
+
+# local env and logs
 .env
+.env.*
+!.env.example
+*.local
+*.log
+npm-debug.log*
+
+# test output
+coverage/
+
+# editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
 .DS_Store

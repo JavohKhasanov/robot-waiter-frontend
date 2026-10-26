@@ -7,21 +7,24 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Robot Waiter</title>
     <script>
-      // Apply the saved theme before first paint; ?theme=dark|light|system
-      // also stores it (handy when setting up a device).
+      // Apply the theme before first paint. The device choice wins; else the
+      // surface default (kitchen dark, others light). ?theme=dark|light|system
+      // stores a choice, handy when setting up a device.
       ;(function () {
-        var pref = 'system'
+        var key = 'rw.device.v2'
+        var pref = null
         try {
           var q = new URLSearchParams(location.search).get('theme')
-          var raw = localStorage.getItem('rw.device.v1')
+          var raw = localStorage.getItem(key)
           var saved = raw ? JSON.parse(raw) : null
           if (q === 'dark' || q === 'light' || q === 'system') {
             saved = saved || { state: {}, version: 0 }
             saved.state.theme = q
-            localStorage.setItem('rw.device.v1', JSON.stringify(saved))
+            localStorage.setItem(key, JSON.stringify(saved))
           }
-          pref = (saved && saved.state && saved.state.theme) || 'system'
+          pref = saved && saved.state ? saved.state.theme : null
         } catch (e) {}
+        if (!pref) pref = location.pathname.indexOf('/kitchen') === 0 ? 'dark' : 'light'
         var dark = pref === 'dark' || (pref === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
       })()

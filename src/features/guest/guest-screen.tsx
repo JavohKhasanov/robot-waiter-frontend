@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Dish } from '@/lib/api/types'
 import { useSurface } from '@/hooks/use-surface'
+import { useApplyTheme } from '@/hooks/use-theme'
 import { useDevice } from '@/stores/device'
 import { CartPanel } from './components/cart-panel'
 import { CategoryRail } from './components/category-rail'
@@ -28,6 +29,9 @@ type Props = {
 
 export function GuestScreen({ tableNumber, onTableApplied }: Props) {
   useSurface('guest')
+  // Light by default, as on self-order kiosks: legible in daylight and
+  // shows fewer reflections. Staff can switch a device to dark.
+  useApplyTheme('light')
   const menuQ = useMenuQuery()
   const tablesQ = useTablesQuery()
   const loc = useGuestLocale(menuQ.data)
