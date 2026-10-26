@@ -3,9 +3,10 @@
 Screens for the restaurant robot-waiter system, one React app with one
 design system:
 
-- `/guest` — the robot screen guests order on (landscape, 10"–15.6")
-- `/kitchen` — kitchen board (next)
+- `/guest` — the robot screen: menu, cart, live order status (landscape, 10"–15.6", light by default)
+- `/kitchen` — kitchen board: four live columns, readable from 2–3 m (dark by default)
 - `/admin` — admin panel (later)
+- `/` — demo launcher
 
 Stack: React 19, TypeScript, Vite, Tailwind v4, shadcn/ui, TanStack Router
 and Query, zustand, i18next, motion.
@@ -35,6 +36,19 @@ device settings (table, theme). `?theme=dark|light|system` sets the theme.
 - Font: Onest, self-hosted. It covers Cyrillic and the Uzbek ʻ (U+02BB).
   Nothing loads from a CDN at runtime: the hall must work without internet.
 
+## Realtime
+
+`src/lib/realtime/socket.ts` keeps one WebSocket per screen with jittered
+backoff and reconnects as soon as the network or the screen comes back.
+Every message carries an order's full state with a version; screens
+replace their copy only with a newer version. On every (re)connect the
+screen reloads over REST, and queries also poll slowly, so nothing depends
+on a message arriving.
+
+The kitchen asks for one tap at the start of a shift: browsers allow sound,
+full screen and wake lock only after a user gesture. The new-order chime is
+synthesised with Web Audio.
+
 ## Notes
 
 - The cart and the order's idempotency key are kept in localStorage, so a
@@ -42,3 +56,6 @@ device settings (table, theme). `?theme=dark|light|system` sets the theme.
   order.
 - Prices are integers in minor units; `src/lib/money.ts` formats them
   without relying on the browser's locale data.
+- A forgotten cart is cleared after `idle_seconds` (restaurant setting)
+  plus a 20 s on-screen countdown, and the language returns to the default.
+- For a one-URL demo run `make demo` in robot-waiter-backend.
