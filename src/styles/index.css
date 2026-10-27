@@ -42,6 +42,7 @@
   --color-status-waiting: var(--status-waiting);
   --color-status-late: var(--status-late);
   --color-status-ready: var(--status-ready);
+  --color-chart-1: var(--chart-1);
 
   /* touch targets: 48px minimum, 56px preferred (TZ 5.1.1) */
   --spacing-touch: 3.5rem;

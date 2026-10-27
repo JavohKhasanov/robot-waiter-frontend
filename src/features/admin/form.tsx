@@ -4,6 +4,7 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { ApiError } from '@/lib/api/client'
 import type { Text } from '@/lib/api/types'
+import { fullDay } from '@/lib/dates'
 import { localeNames } from '@/lib/i18n/messages'
 import { cn } from '@/lib/utils'
 
@@ -131,6 +132,6 @@ export function useAgo() {
     if (min < 60) return t('admin.common.minutesAgo', { count: min })
     const h = Math.round(min / 60)
     if (h < 48) return t('admin.common.hoursAgo', { count: h })
-    return new Date(iso).toLocaleDateString()
+    return fullDay(iso)
   }
 }

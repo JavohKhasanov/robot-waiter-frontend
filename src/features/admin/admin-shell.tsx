@@ -1,5 +1,5 @@
 import { Link, Outlet } from '@tanstack/react-router'
-import { Bot, ChefHat, LayoutGrid, LogOut, MonitorSmartphone, Settings, ShieldX, Users, UtensilsCrossed } from 'lucide-react'
+import { Bot, ChartColumn, ChefHat, LayoutGrid, LogOut, MonitorSmartphone, ReceiptText, Settings, ShieldX, Users, UtensilsCrossed } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -64,6 +64,8 @@ function Frame() {
   const { t } = useTranslation()
   const user = useStaff((s) => s.user)!
   const nav: NavItem[] = [
+    { to: '/admin/orders', label: t('admin.nav.orders'), icon: ReceiptText, roles: ['manager', 'admin'] },
+    { to: '/admin/reports', label: t('admin.nav.reports'), icon: ChartColumn, roles: ['manager', 'admin'] },
     { to: '/admin/menu', label: t('admin.nav.menu'), icon: UtensilsCrossed, roles: ['manager', 'admin'] },
     { to: '/admin/tables', label: t('admin.nav.tables'), icon: LayoutGrid, roles: ['admin'] },
     { to: '/admin/robots', label: t('admin.nav.robots'), icon: Bot, roles: ['admin'] },

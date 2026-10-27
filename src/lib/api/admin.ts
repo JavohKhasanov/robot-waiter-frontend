@@ -1,6 +1,6 @@
 import { staffRequest as request } from '@/lib/auth/staff'
 import type { StaffRole } from '@/lib/auth/staff'
-import type { Image, Robot, Text } from './types'
+import type { Currency, Image, Order, Robot, Text } from './types'
 
 /** Admin panel API (TZ 8.3). Managers reach the menu and screens only. */
 
@@ -107,6 +107,56 @@ export type RestaurantSettings = {
   settings: Settings
 }
 
+export type DayOrders = { date: string; today: string; currency: Currency; orders: Order[] }
+
+export type HistoryEntry = {
+  from?: string
+  to: string
+  actor_type: 'guest' | 'staff' | 'system'
+  actor_name?: string
+  reason?: string
+  at: string
+}
+
+export type Delivery = {
+  trip_id: string
+  trip_status: string
+  failure?: string
+  robot: string
+  tray: number
+  stop_status: string
+  attempts: number
+  dispatched_at: string | null
+  arrived_at: string | null
+  done_at: string | null
+  finished_at: string | null
+  handovers: { result: 'success' | 'wrong_tray' | 'timeout'; tray: number | null; at: string }[]
+}
+
+export type OrderDetail = { order: Order; currency: Currency; history: HistoryEntry[]; deliveries: Delivery[] }
+
+export type ReportDay = {
+  date?: string
+  orders: number
+  cancelled: number
+  delivered: number
+  not_received: number
+  revenue: number
+  avg_cook_seconds: number | null
+  avg_delivery_seconds: number | null
+}
+
+export type Report = {
+  from: string
+  to: string
+  today: string
+  currency: Currency
+  total: ReportDay
+  days: ReportDay[]
+  dishes: { id: string; name: Text; quantity: number; revenue: number }[]
+  robots: { id: string; name: string; trips: number; completed: number; failed: number; orders: number; busy_seconds: number }[]
+}
+
 const enc = encodeURIComponent
 
 export const adminApi = {
@@ -150,6 +200,20 @@ export const adminApi = {
   setPassword: (id: string, password: string) =>
     request<void>(`/api/v1/admin/users/${enc(id)}/password`, { method: 'POST', body: { password } }),
 
+  orders: (date: string | null, statuses: string[], signal?: AbortSignal) => {
+    const q = new URLSearchParams()
+    if (date) q.set('date', date)
+    if (statuses.length) q.set('status', statuses.join(','))
+    return request<DayOrders>(`/api/v1/admin/orders?${q}`, { signal })
+  },
+  order: (id: string, signal?: AbortSignal) => request<OrderDetail>(`/api/v1/admin/orders/${enc(id)}`, { signal }),
+  report: (from: string | null, to: string | null, signal?: AbortSignal) => {
+    const q = new URLSearchParams()
+    if (from) q.set('from', from)
+    if (to) q.set('to', to)
+    return request<Report>(`/api/v1/admin/reports?${q}`, { signal })
+  },
+
   screens: (signal?: AbortSignal) =>
     request<{ devices: Screen[] }>('/api/v1/admin/devices', { signal }).then((r) => r.devices),
   revokeScreen: (id: string) => request<void>(`/api/v1/admin/devices/${enc(id)}`, { method: 'DELETE' }),
@@ -166,4 +230,7 @@ export const adminKeys = {
   users: ['admin', 'users'] as const,
   screens: ['admin', 'screens'] as const,
   settings: ['admin', 'settings'] as const,
+  orders: (date: string | null, statuses: string[]) => ['admin', 'orders', date, statuses] as const,
+  order: (id: string) => ['admin', 'order', id] as const,
+  report: (from: string | null, to: string | null) => ['admin', 'report', from, to] as const,
 }

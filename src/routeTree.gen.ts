@@ -14,6 +14,8 @@ import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as GuestRouteRouteImport } from './routes/guest/route'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminMenuRouteImport } from './routes/admin/menu'
+import { Route as AdminOrdersRouteImport } from './routes/admin/orders'
+import { Route as AdminReportsRouteImport } from './routes/admin/reports'
 import { Route as AdminRobotsRouteImport } from './routes/admin/robots'
 import { Route as AdminScreensRouteImport } from './routes/admin/screens'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
@@ -46,6 +48,16 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
 const AdminMenuRoute = AdminMenuRouteImport.update({
   id: '/menu',
   path: '/menu',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminReportsRoute = AdminReportsRouteImport.update({
+  id: '/reports',
+  path: '/reports',
   getParentRoute: () => AdminRouteRoute,
 } as any)
 const AdminRobotsRoute = AdminRobotsRouteImport.update({
@@ -94,6 +106,8 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteRouteWithChildren
   '/guest': typeof GuestRouteRouteWithChildren
   '/admin/menu': typeof AdminMenuRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/robots': typeof AdminRobotsRoute
   '/admin/screens': typeof AdminScreensRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -107,6 +121,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/menu': typeof AdminMenuRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/robots': typeof AdminRobotsRoute
   '/admin/screens': typeof AdminScreensRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -123,6 +139,8 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteRouteWithChildren
   '/guest': typeof GuestRouteRouteWithChildren
   '/admin/menu': typeof AdminMenuRoute
+  '/admin/orders': typeof AdminOrdersRoute
+  '/admin/reports': typeof AdminReportsRoute
   '/admin/robots': typeof AdminRobotsRoute
   '/admin/screens': typeof AdminScreensRoute
   '/admin/settings': typeof AdminSettingsRoute
@@ -140,6 +158,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/guest'
     | '/admin/menu'
+    | '/admin/orders'
+    | '/admin/reports'
     | '/admin/robots'
     | '/admin/screens'
     | '/admin/settings'
@@ -153,6 +173,8 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin/menu'
+    | '/admin/orders'
+    | '/admin/reports'
     | '/admin/robots'
     | '/admin/screens'
     | '/admin/settings'
@@ -168,6 +190,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/guest'
     | '/admin/menu'
+    | '/admin/orders'
+    | '/admin/reports'
     | '/admin/robots'
     | '/admin/screens'
     | '/admin/settings'
@@ -221,6 +245,20 @@ declare module '@tanstack/react-router' {
       path: '/menu'
       fullPath: '/admin/menu'
       preLoaderRoute: typeof AdminMenuRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/reports': {
+      id: '/admin/reports'
+      path: '/reports'
+      fullPath: '/admin/reports'
+      preLoaderRoute: typeof AdminReportsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
     '/admin/robots': {
@@ -284,6 +322,8 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteRouteChildren {
   AdminMenuRoute: typeof AdminMenuRoute
+  AdminOrdersRoute: typeof AdminOrdersRoute
+  AdminReportsRoute: typeof AdminReportsRoute
   AdminRobotsRoute: typeof AdminRobotsRoute
   AdminScreensRoute: typeof AdminScreensRoute
   AdminSettingsRoute: typeof AdminSettingsRoute
@@ -294,6 +334,8 @@ interface AdminRouteRouteChildren {
 
 const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminMenuRoute: AdminMenuRoute,
+  AdminOrdersRoute: AdminOrdersRoute,
+  AdminReportsRoute: AdminReportsRoute,
   AdminRobotsRoute: AdminRobotsRoute,
   AdminScreensRoute: AdminScreensRoute,
   AdminSettingsRoute: AdminSettingsRoute,

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { type Screen, adminApi, adminKeys } from '@/lib/api/admin'
+import { fullDay } from '@/lib/dates'
 import { cn } from '@/lib/utils'
 import { PageHeader } from './admin-shell'
 import { useAgo, useErrorText } from './form'
@@ -47,7 +48,7 @@ export function ScreensPage() {
                   </td>
                   <td className="px-4 py-2.5">{d.robot_name || <span className="text-muted-foreground">—</span>}</td>
                   <td className="px-4 py-2.5 text-muted-foreground">{ago(d.last_seen_at)}</td>
-                  <td className="px-4 py-2.5 text-muted-foreground">{new Date(d.created_at).toLocaleDateString()}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground">{fullDay(d.created_at)}</td>
                   <td className="px-4 py-2 text-right">
                     {d.revoked_at ? (
                       <Badge variant="outline">{t('admin.screens.unpaired')}</Badge>
