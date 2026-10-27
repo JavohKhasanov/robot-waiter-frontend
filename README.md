@@ -4,8 +4,8 @@ Screens for the restaurant robot-waiter system, one React app with one
 design system:
 
 - `/guest` — the robot screen: menu, cart, live order status (landscape, 10"–15.6", light by default)
-- `/kitchen` — kitchen board: four live columns, readable from 2–3 m (dark by default)
-- `/admin` — admin panel (later)
+- `/kitchen` — kitchen board: three live columns and the robots, readable from 2–3 m on a TV, scaled down on laptops and tablets (dark by default)
+- `/admin` — admin panel: orders, reports, menu and photos, tables, robots, staff, screens, journals, settings (managers see orders, reports, menu availability, screens and journals)
 - `/` — demo launcher
 
 Stack: React 19, TypeScript, Vite, Tailwind v4, shadcn/ui, TanStack Router
@@ -72,3 +72,22 @@ synthesised with Web Audio.
 - A forgotten cart is cleared after `idle_seconds` (restaurant setting)
   plus a 20 s on-screen countdown, and the language returns to the default.
 - For a one-URL demo run `make demo` in robot-waiter-backend.
+
+## End-to-end checks
+
+`npm run e2e` drives headless Chrome through the running dev stack (backend
+on :8080, `npm run dev`, and a ready robot: the in-memory Demo robot or
+`make sim` + `make sim-robot` in the backend). It needs `DEMO_PASSWORD`:
+
+```sh
+set -a && . ../robot-waiter-backend/.env && set +a && npm run e2e
+```
+
+- `delivery` — two tables ordered on the robot screen, loaded and sent from
+  the kitchen, a wrong tray caught at the first table, both handed over,
+  the robot back home; no console errors on either screen.
+- `admin` — every admin page opens; a manager switches a dish off and on;
+  managers see only their pages.
+
+Screenshots of a failure land in `e2e/.out/`. `CHROME` overrides the browser
+path; `WEB` the app address.

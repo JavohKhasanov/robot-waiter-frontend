@@ -24,3 +24,6 @@ coverage/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# end-to-end screenshots
+e2e/.out/
