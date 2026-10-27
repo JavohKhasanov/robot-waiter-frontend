@@ -17,8 +17,10 @@ export function useMenuQuery(enabled = true) {
     enabled,
     queryKey: guestKeys.menu,
     queryFn: ({ signal }) => guestApi.menu(signal),
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
+    // A dish switched off in the admin panel greys out here within half a
+    // minute, no reload (TZ 17-14).
+    staleTime: 15_000,
+    refetchInterval: 30_000,
   })
 }
 

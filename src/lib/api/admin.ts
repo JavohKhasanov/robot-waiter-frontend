@@ -1,0 +1,169 @@
+import { staffRequest as request } from '@/lib/auth/staff'
+import type { StaffRole } from '@/lib/auth/staff'
+import type { Image, Robot, Text } from './types'
+
+/** Admin panel API (TZ 8.3). Managers reach the menu and screens only. */
+
+export type AdminCategory = { id: string; name: Text; sort_order: number; active: boolean }
+
+export type AdminDish = {
+  id: string
+  category_id: string
+  name: Text
+  description: Text
+  price: number
+  prep_minutes: number | null
+  image: Image | null
+  tags: string[]
+  available: boolean
+  active: boolean
+  sort_order: number
+}
+
+export type AdminMenu = {
+  categories: AdminCategory[]
+  dishes: AdminDish[]
+  currency: string
+  currency_exponent: number
+  locales: string[]
+  default_locale: string
+  tags: string[]
+}
+
+export type CategoryInput = { name: Text; active: boolean }
+
+export type DishInput = {
+  category_id: string
+  name: Text
+  description: Text
+  price: number
+  prep_minutes: number | null
+  tags: string[]
+  available: boolean
+  active: boolean
+}
+
+export type AdminTable = { id: string; number: number; name: Text; seats: number | null; point_id: string; active: boolean }
+export type TableInput = Omit<AdminTable, 'id'>
+export type MapPoint = { robot_id: string; robot_name: string; robot_active: boolean; id: string; name: string; kind: string }
+
+export type RobotPoint = { id: string; name: string; kind: string }
+export type AdminRobot = Robot & {
+  driver: 'autoxing_local' | 'fake'
+  address: string
+  serial: string
+  map_id: string
+  kitchen_point_id: string
+  home_point_id: string
+  active: boolean
+  points: RobotPoint[]
+}
+export type RobotAdd = { name: string; driver: 'autoxing_local' | 'fake'; address: string; serial: string; trays: number }
+export type RobotUpdate = {
+  name: string
+  address: string
+  trays: number
+  kitchen_point_id: string
+  home_point_id: string
+  active: boolean
+}
+
+export type StaffUser = {
+  id: string
+  name: string
+  login: string
+  role: StaffRole
+  active: boolean
+  last_login_at: string | null
+  created_at: string
+}
+
+export type Screen = {
+  id: string
+  name: string
+  key_prefix: string
+  robot_id: string | null
+  robot_name: string
+  last_seen_at: string | null
+  revoked_at: string | null
+  created_at: string
+}
+
+export type Settings = {
+  day_starts_at: string
+  kitchen_warn_minutes: number
+  kitchen_late_minutes: number
+  guest_idle_seconds: number
+  handover_timeout_seconds: number
+  kitchen_sound: boolean
+}
+
+export type RestaurantSettings = {
+  name: string
+  currency: string
+  timezone: string
+  locales: string[]
+  default_locale: string
+  settings: Settings
+}
+
+const enc = encodeURIComponent
+
+export const adminApi = {
+  menu: (signal?: AbortSignal) => request<AdminMenu>('/api/v1/admin/menu', { signal }),
+  saveCategory: (id: string | null, body: CategoryInput) =>
+    request<AdminCategory>(id ? `/api/v1/admin/categories/${enc(id)}` : '/api/v1/admin/categories', {
+      method: id ? 'PUT' : 'POST',
+      body,
+    }),
+  saveDish: (id: string | null, body: DishInput) =>
+    request<AdminDish>(id ? `/api/v1/admin/dishes/${enc(id)}` : '/api/v1/admin/dishes', { method: id ? 'PUT' : 'POST', body }),
+  setAvailable: (id: string, available: boolean) =>
+    request<AdminDish>(`/api/v1/admin/dishes/${enc(id)}/availability`, { method: 'PATCH', body: { available } }),
+  uploadImage: (id: string, file: File) => {
+    const form = new FormData()
+    form.append('image', file)
+    return request<AdminDish>(`/api/v1/admin/dishes/${enc(id)}/image`, { method: 'POST', body: form, timeoutMs: 60_000 })
+  },
+  reorder: (kind: 'categories' | 'dishes', ids: string[]) =>
+    request<void>('/api/v1/admin/menu/order', { method: 'POST', body: { kind, ids } }),
+
+  tables: (signal?: AbortSignal) => request<{ tables: AdminTable[]; points: MapPoint[] }>('/api/v1/admin/tables', { signal }),
+  saveTable: (id: string | null, body: TableInput) =>
+    request<AdminTable>(id ? `/api/v1/admin/tables/${enc(id)}` : '/api/v1/admin/tables', { method: id ? 'PUT' : 'POST', body }),
+
+  robots: (signal?: AbortSignal) =>
+    request<{ robots: AdminRobot[] }>('/api/v1/admin/robots', { signal }).then((r) => r.robots),
+  addRobot: (body: RobotAdd) =>
+    request<{ robot: AdminRobot; sync_error?: string }>('/api/v1/admin/robots', { method: 'POST', body, timeoutMs: 30_000 }),
+  updateRobot: (id: string, body: RobotUpdate) =>
+    request<AdminRobot>(`/api/v1/admin/robots/${enc(id)}`, { method: 'PUT', body }),
+  syncRobot: (id: string) =>
+    request<AdminRobot>(`/api/v1/admin/robots/${enc(id)}/sync`, { method: 'POST', timeoutMs: 30_000 }),
+  testRobot: (id: string) => request<Robot>(`/api/v1/admin/robots/${enc(id)}/test`, { method: 'POST', timeoutMs: 30_000 }),
+
+  users: (signal?: AbortSignal) => request<{ users: StaffUser[] }>('/api/v1/admin/users', { signal }).then((r) => r.users),
+  createUser: (body: { name: string; login: string; role: StaffRole; password: string }) =>
+    request<StaffUser>('/api/v1/admin/users', { method: 'POST', body }),
+  updateUser: (id: string, body: { name: string; role: StaffRole; active: boolean }) =>
+    request<StaffUser>(`/api/v1/admin/users/${enc(id)}`, { method: 'PUT', body }),
+  setPassword: (id: string, password: string) =>
+    request<void>(`/api/v1/admin/users/${enc(id)}/password`, { method: 'POST', body: { password } }),
+
+  screens: (signal?: AbortSignal) =>
+    request<{ devices: Screen[] }>('/api/v1/admin/devices', { signal }).then((r) => r.devices),
+  revokeScreen: (id: string) => request<void>(`/api/v1/admin/devices/${enc(id)}`, { method: 'DELETE' }),
+
+  settings: (signal?: AbortSignal) => request<RestaurantSettings>('/api/v1/admin/settings', { signal }),
+  saveSettings: (body: { name: string; settings: Settings }) =>
+    request<RestaurantSettings>('/api/v1/admin/settings', { method: 'PUT', body }),
+}
+
+export const adminKeys = {
+  menu: ['admin', 'menu'] as const,
+  tables: ['admin', 'tables'] as const,
+  robots: ['admin', 'robots'] as const,
+  users: ['admin', 'users'] as const,
+  screens: ['admin', 'screens'] as const,
+  settings: ['admin', 'settings'] as const,
+}

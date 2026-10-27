@@ -1,6 +1,8 @@
 /** User-facing text keyed by locale: { uz: "...", ru: "..." }. */
 export type Text = Record<string, string>
 
+export type Image = { url: string; thumb_url: string }
+
 export type Currency = {
   code: string
   /** ISO 4217 minor-unit digits; amounts are integers in minor units. */
@@ -31,7 +33,7 @@ export type Dish = {
   prep_minutes: number | null
   tags: string[]
   available: boolean
-  image: { url: string; thumb_url: string } | null
+  image: Image | null
 }
 
 export type GuestMenu = {
@@ -100,6 +102,8 @@ export type Order = {
 export type KitchenBoard = {
   orders: Order[]
   thresholds: { warn_minutes: number; late_minutes: number }
+  /** chime on new orders (admin setting) */
+  sound: boolean
   server_time: string
 }
 

@@ -1,5 +1,5 @@
 import { LayoutGroup } from 'motion/react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -43,7 +43,11 @@ function KitchenBoard({ locale }: { locale: string }) {
   const { t } = useTranslation()
   const [started, setStarted] = useState(false)
 
-  const onNewOrder = useCallback(() => playNewOrderChime(), [])
+  // The admin can turn the chime off; the board reads it with the orders.
+  const sound = useRef(true)
+  const onNewOrder = useCallback(() => {
+    if (sound.current) playNewOrderChime()
+  }, [])
   // Trouble on a trip needs someone to walk over, so it sounds and stays
   // on screen, big, until someone dismisses it.
   const [alerts, setAlerts] = useState<{ id: number; text: string }[]>([])
@@ -68,6 +72,9 @@ function KitchenBoard({ locale }: { locale: string }) {
     [t],
   )
   const { query, connection, columns, offsetMs } = useBoard(onNewOrder, onTripEvent)
+  useEffect(() => {
+    sound.current = query.data?.sound ?? true
+  }, [query.data?.sound])
   const robotsQ = useRobots()
   const tripsQ = useTrips()
   const now = useTick() + offsetMs

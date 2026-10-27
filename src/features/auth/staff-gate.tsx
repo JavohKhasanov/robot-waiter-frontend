@@ -9,7 +9,7 @@ import { LoginForm } from './login-form'
  * Shows children only to signed-in staff. On load it tries the refresh
  * cookie first, so a kitchen tablet stays signed in across reloads.
  */
-export function StaffGate({ children }: { children: ReactNode }) {
+export function StaffGate({ children, title, icon }: { children: ReactNode; title?: string; icon?: ReactNode }) {
   const { t } = useTranslation()
   const status = useStaff((s) => s.status)
   const [offline, setOffline] = useState(false)
@@ -41,8 +41,8 @@ export function StaffGate({ children }: { children: ReactNode }) {
         </p>
       ) : (
         <LoginForm
-          icon={<ChefHat className="size-10" strokeWidth={1.5} />}
-          title={t('auth.title')}
+          icon={icon ?? <ChefHat className="size-10" strokeWidth={1.5} />}
+          title={title ?? t('auth.title')}
           hint={t('auth.hint')}
           submitLabel={t('auth.submit')}
           submittingLabel={t('auth.submitting')}

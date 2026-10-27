@@ -10,7 +10,15 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
 import { Route as GuestRouteRouteImport } from './routes/guest/route'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminMenuRouteImport } from './routes/admin/menu'
+import { Route as AdminRobotsRouteImport } from './routes/admin/robots'
+import { Route as AdminScreensRouteImport } from './routes/admin/screens'
+import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
+import { Route as AdminStaffRouteImport } from './routes/admin/staff'
+import { Route as AdminTablesRouteImport } from './routes/admin/tables'
 import { Route as GuestIndexRouteImport } from './routes/guest/index'
 import { Route as KitchenIndexRouteImport } from './routes/kitchen/index'
 import { Route as GuestOrdersOrderIdRouteImport } from './routes/guest/orders.$orderId'
@@ -20,10 +28,50 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuestRouteRoute = GuestRouteRouteImport.update({
   id: '/guest',
   path: '/guest',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminMenuRoute = AdminMenuRouteImport.update({
+  id: '/menu',
+  path: '/menu',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminRobotsRoute = AdminRobotsRouteImport.update({
+  id: '/robots',
+  path: '/robots',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminScreensRoute = AdminScreensRouteImport.update({
+  id: '/screens',
+  path: '/screens',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminSettingsRoute = AdminSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminStaffRoute = AdminStaffRouteImport.update({
+  id: '/staff',
+  path: '/staff',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminTablesRoute = AdminTablesRouteImport.update({
+  id: '/tables',
+  path: '/tables',
+  getParentRoute: () => AdminRouteRoute,
 } as any)
 const GuestIndexRoute = GuestIndexRouteImport.update({
   id: '/',
@@ -43,13 +91,28 @@ const GuestOrdersOrderIdRoute = GuestOrdersOrderIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/guest': typeof GuestRouteRouteWithChildren
+  '/admin/menu': typeof AdminMenuRoute
+  '/admin/robots': typeof AdminRobotsRoute
+  '/admin/screens': typeof AdminScreensRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
+  '/admin/tables': typeof AdminTablesRoute
+  '/admin/': typeof AdminIndexRoute
   '/guest/': typeof GuestIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
   '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin/menu': typeof AdminMenuRoute
+  '/admin/robots': typeof AdminRobotsRoute
+  '/admin/screens': typeof AdminScreensRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
+  '/admin/tables': typeof AdminTablesRoute
+  '/admin': typeof AdminIndexRoute
   '/guest': typeof GuestIndexRoute
   '/kitchen': typeof KitchenIndexRoute
   '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
@@ -57,20 +120,60 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
   '/guest': typeof GuestRouteRouteWithChildren
+  '/admin/menu': typeof AdminMenuRoute
+  '/admin/robots': typeof AdminRobotsRoute
+  '/admin/screens': typeof AdminScreensRoute
+  '/admin/settings': typeof AdminSettingsRoute
+  '/admin/staff': typeof AdminStaffRoute
+  '/admin/tables': typeof AdminTablesRoute
+  '/admin/': typeof AdminIndexRoute
   '/guest/': typeof GuestIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
   '/guest/orders/$orderId': typeof GuestOrdersOrderIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/guest' | '/guest/' | '/kitchen/' | '/guest/orders/$orderId'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/guest'
+    | '/admin/menu'
+    | '/admin/robots'
+    | '/admin/screens'
+    | '/admin/settings'
+    | '/admin/staff'
+    | '/admin/tables'
+    | '/admin/'
+    | '/guest/'
+    | '/kitchen/'
+    | '/guest/orders/$orderId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/guest' | '/kitchen' | '/guest/orders/$orderId'
+  to:
+    | '/'
+    | '/admin/menu'
+    | '/admin/robots'
+    | '/admin/screens'
+    | '/admin/settings'
+    | '/admin/staff'
+    | '/admin/tables'
+    | '/admin'
+    | '/guest'
+    | '/kitchen'
+    | '/guest/orders/$orderId'
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/guest'
+    | '/admin/menu'
+    | '/admin/robots'
+    | '/admin/screens'
+    | '/admin/settings'
+    | '/admin/staff'
+    | '/admin/tables'
+    | '/admin/'
     | '/guest/'
     | '/kitchen/'
     | '/guest/orders/$orderId'
@@ -78,6 +181,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
   GuestRouteRoute: typeof GuestRouteRouteWithChildren
   KitchenIndexRoute: typeof KitchenIndexRoute
 }
@@ -91,12 +195,68 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guest': {
       id: '/guest'
       path: '/guest'
       fullPath: '/guest'
       preLoaderRoute: typeof GuestRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/menu': {
+      id: '/admin/menu'
+      path: '/menu'
+      fullPath: '/admin/menu'
+      preLoaderRoute: typeof AdminMenuRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/robots': {
+      id: '/admin/robots'
+      path: '/robots'
+      fullPath: '/admin/robots'
+      preLoaderRoute: typeof AdminRobotsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/screens': {
+      id: '/admin/screens'
+      path: '/screens'
+      fullPath: '/admin/screens'
+      preLoaderRoute: typeof AdminScreensRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/settings': {
+      id: '/admin/settings'
+      path: '/settings'
+      fullPath: '/admin/settings'
+      preLoaderRoute: typeof AdminSettingsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/staff': {
+      id: '/admin/staff'
+      path: '/staff'
+      fullPath: '/admin/staff'
+      preLoaderRoute: typeof AdminStaffRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/tables': {
+      id: '/admin/tables'
+      path: '/tables'
+      fullPath: '/admin/tables'
+      preLoaderRoute: typeof AdminTablesRouteImport
+      parentRoute: typeof AdminRouteRoute
     }
     '/guest/': {
       id: '/guest/'
@@ -122,6 +282,30 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminRouteRouteChildren {
+  AdminMenuRoute: typeof AdminMenuRoute
+  AdminRobotsRoute: typeof AdminRobotsRoute
+  AdminScreensRoute: typeof AdminScreensRoute
+  AdminSettingsRoute: typeof AdminSettingsRoute
+  AdminStaffRoute: typeof AdminStaffRoute
+  AdminTablesRoute: typeof AdminTablesRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminMenuRoute: AdminMenuRoute,
+  AdminRobotsRoute: AdminRobotsRoute,
+  AdminScreensRoute: AdminScreensRoute,
+  AdminSettingsRoute: AdminSettingsRoute,
+  AdminStaffRoute: AdminStaffRoute,
+  AdminTablesRoute: AdminTablesRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 interface GuestRouteRouteChildren {
   GuestIndexRoute: typeof GuestIndexRoute
   GuestOrdersOrderIdRoute: typeof GuestOrdersOrderIdRoute
@@ -138,6 +322,7 @@ const GuestRouteRouteWithChildren = GuestRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
   GuestRouteRoute: GuestRouteRouteWithChildren,
   KitchenIndexRoute: KitchenIndexRoute,
 }

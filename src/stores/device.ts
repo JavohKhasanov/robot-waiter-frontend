@@ -15,6 +15,8 @@ type DeviceState = {
   theme: ThemePref | null
   /** Language of the kitchen board on this device. */
   kitchenLocale: string
+  /** Language of the admin panel in this browser. */
+  adminLocale: string
   /** Orders placed from this screen, newest first, so a reload can find them. */
   recentOrders: RecentOrder[]
   setDeviceKey: (key: string) => void
@@ -22,6 +24,7 @@ type DeviceState = {
   setTable: (id: string | null) => void
   setTheme: (t: ThemePref | null) => void
   setKitchenLocale: (l: string) => void
+  setAdminLocale: (l: string) => void
   rememberOrder: (o: RecentOrder) => void
 }
 
@@ -39,12 +42,14 @@ export const useDevice = create<DeviceState>()(
       tableId: null,
       theme: null,
       kitchenLocale: 'uz',
+      adminLocale: 'uz',
       recentOrders: [],
       setDeviceKey: (deviceKey) => set({ deviceKey, deviceRevoked: false }),
       unpair: (deviceRevoked) => set({ deviceKey: null, deviceRevoked }),
       setTable: (tableId) => set({ tableId }),
       setTheme: (theme) => set({ theme }),
       setKitchenLocale: (kitchenLocale) => set({ kitchenLocale }),
+      setAdminLocale: (adminLocale) => set({ adminLocale }),
       rememberOrder: (o) =>
         set((s) => ({
           recentOrders: [o, ...s.recentOrders.filter((r) => r.id !== o.id && Date.now() - r.at < RECENT_TTL_MS)].slice(

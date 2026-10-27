@@ -1,5 +1,5 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
-import { ChefHat, TabletSmartphone } from 'lucide-react'
+import { ChefHat, Settings, TabletSmartphone } from 'lucide-react'
 
 // Demo launcher: pick which screen this device shows.
 export const Route = createFileRoute('/')({
@@ -10,10 +10,11 @@ function Launcher() {
   const tiles = [
     { to: '/guest', icon: TabletSmartphone, title: 'Robot screen', body: 'Menu, cart and order status for guests' },
     { to: '/kitchen', icon: ChefHat, title: 'Kitchen board', body: 'Live orders for the cooks' },
+    { to: '/admin', icon: Settings, title: 'Admin panel', body: 'Menu, tables, robots, staff and settings' },
   ] as const
   return (
     <main className="grid min-h-dvh place-items-center bg-background p-8">
-      <div className="grid w-full max-w-3xl gap-5 sm:grid-cols-2">
+      <div className="grid w-full max-w-5xl gap-5 sm:grid-cols-3">
         {tiles.map(({ to, icon: Icon, title, body }) => (
           <Link
             key={to}

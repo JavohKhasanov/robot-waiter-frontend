@@ -30,6 +30,9 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const { timeoutMs = DEFAULT_TIMEOUT_MS, body, signal, headers, ...rest } = opts
   const timeout = AbortSignal.timeout(timeoutMs)
 
+  // A FormData body (a file upload) goes as multipart; the browser sets
+  // its Content-Type with the boundary.
+  const form = body instanceof FormData
   let res: Response
   try {
     res = await fetch(path, {
@@ -37,10 +40,10 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       headers: {
         Accept: 'application/json',
-        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(body === undefined || form ? {} : { 'Content-Type': 'application/json' }),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : form ? body : JSON.stringify(body),
     })
   } catch (err) {
     if (signal?.aborted) throw err // cancelled by the caller, not a failure
