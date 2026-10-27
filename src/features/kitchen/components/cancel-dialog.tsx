@@ -4,24 +4,22 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 
 type Props = {
   open: boolean
-  number: number
+  title: string
+  hint: string
+  /** Preset reasons; one tap picks one. */
+  reasons: string[]
   onOpenChange: (open: boolean) => void
   onConfirm: (reason: string) => void
 }
 
 /** Cancelling needs a reason (TZ 6.1); presets keep it to one tap. */
-export function CancelDialog({ open, number, onOpenChange, onConfirm }: Props) {
+export function CancelDialog({ open, title, hint, reasons, onOpenChange, onConfirm }: Props) {
   const { t } = useTranslation()
-  const reasons = [
-    t('kitchen.cancelDialog.reasons.outOfStock'),
-    t('kitchen.cancelDialog.reasons.guest'),
-    t('kitchen.cancelDialog.reasons.mistake'),
-  ]
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent showCloseButton={false} className="w-[min(34rem,94vw)] max-w-none gap-5 rounded-3xl bg-card p-7 sm:max-w-none">
-        <DialogTitle className="text-[1.6rem] leading-tight font-semibold">{t('kitchen.cancelDialog.title', { number })}</DialogTitle>
-        <DialogDescription className="text-base text-muted-foreground">{t('kitchen.cancelDialog.hint')}</DialogDescription>
+        <DialogTitle className="text-[1.6rem] leading-tight font-semibold">{title}</DialogTitle>
+        <DialogDescription className="text-base text-muted-foreground">{hint}</DialogDescription>
         <div className="grid gap-2.5">
           {reasons.map((r) => (
             <Button

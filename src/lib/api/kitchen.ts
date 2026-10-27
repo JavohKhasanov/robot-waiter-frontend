@@ -1,8 +1,9 @@
 import { staffRequest as request } from '@/lib/auth/staff'
-import type { KitchenBoard, Order } from './types'
+import type { KitchenBoard, Order, Robot, Trip } from './types'
 
 const base = '/api/v1/kitchen/orders'
 const one = (id: string) => `${base}/${encodeURIComponent(id)}`
+const trip = (id: string) => `/api/v1/kitchen/trips/${encodeURIComponent(id)}`
 
 export const kitchenApi = {
   board: (signal?: AbortSignal) => request<KitchenBoard>(base, { signal }),
@@ -12,4 +13,16 @@ export const kitchenApi = {
   itemReady: (id: string, itemId: string, ready: boolean) =>
     request<Order>(`${one(id)}/items/${encodeURIComponent(itemId)}/ready`, { method: ready ? 'POST' : 'DELETE' }),
   cancel: (id: string, reason: string) => request<Order>(`${one(id)}/cancel`, { method: 'POST', body: { reason } }),
+
+  robots: (signal?: AbortSignal) =>
+    request<{ robots: Robot[] }>('/api/v1/kitchen/robots', { signal }).then((r) => r.robots),
+  /** Errand for an idle robot. */
+  sendRobot: (id: string, to: 'kitchen' | 'home') =>
+    request<void>(`/api/v1/kitchen/robots/${encodeURIComponent(id)}/go`, { method: 'POST', body: { to } }),
+  trips: (signal?: AbortSignal) => request<{ trips: Trip[] }>('/api/v1/kitchen/trips', { signal }).then((r) => r.trips),
+  createTrip: (robotId: string, assignments: { order_id: string; tray: number }[]) =>
+    request<Trip>('/api/v1/kitchen/trips', { method: 'POST', body: { robot_id: robotId, assignments } }),
+  confirmLoading: (id: string) => request<Trip>(`${trip(id)}/confirm-loading`, { method: 'POST' }),
+  dispatch: (id: string) => request<Trip>(`${trip(id)}/dispatch`, { method: 'POST' }),
+  cancelTrip: (id: string, reason: string) => request<Trip>(`${trip(id)}/cancel`, { method: 'POST', body: { reason } }),
 }

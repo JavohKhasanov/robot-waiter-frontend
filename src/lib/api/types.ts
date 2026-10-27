@@ -102,3 +102,74 @@ export type KitchenBoard = {
   thresholds: { warn_minutes: number; late_minutes: number }
   server_time: string
 }
+
+export type Robot = {
+  id: string
+  name: string
+  trays: number
+  online: boolean
+  /** null when the robot did not report it */
+  battery_pct: number | null
+  charging: boolean
+  detail?: string
+  /** a development robot that only exists in the server's memory */
+  simulated: boolean
+  /** kitchen and home points are set, so the robot can take trips */
+  ready: boolean
+  checked_at: string
+}
+
+export type TripStatus = 'loading' | 'delivering' | 'returning' | 'completed' | 'cancelled' | 'failed'
+export type StopStatus = 'pending' | 'starting' | 'moving' | 'arrived' | 'done' | 'failed'
+
+export type TripStop = {
+  id: string
+  position: number
+  table: { id: string; number: number; name: Text }
+  status: StopStatus
+  arrived_at: string | null
+  done_at: string | null
+}
+
+export type TripSlot = {
+  tray: number
+  order_id: string
+  order_number: number
+  order_status: OrderStatus
+  stop_id: string
+}
+
+/** The kitchen's view of a delivery run. Same shape in REST and realtime. */
+export type Trip = {
+  id: string
+  robot_id: string
+  robot_name: string
+  status: TripStatus
+  version: number
+  current_stop: number | null
+  failure?: string
+  loaded_at: string | null
+  dispatched_at: string | null
+  finished_at: string | null
+  created_at: string
+  stops: TripStop[]
+  slots: TripSlot[]
+}
+
+/** What the robot's own screen may show: other tables' orders stay hidden. */
+export type RobotTrip = {
+  id: string
+  status: TripStatus
+  version: number
+  stop: { id: string; position: number; table: { id: string; number: number; name: Text }; status: StopStatus; arrived_at: string | null } | null
+  stops: number
+  trays: { tray: number; occupied: boolean; here: boolean; order_number?: number }[]
+}
+
+export type GuestRobot = {
+  robot: { id: string; name: string; trays: number } | null
+  trip: RobotTrip | null
+  handover_seconds: number
+}
+
+export type TrayCheck = { correct: boolean; tray: number; order_number?: number; table_number: number }

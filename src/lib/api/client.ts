@@ -55,6 +55,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const e = payload?.error
     throw new ApiError(res.status, e?.code ?? 'http_error', e?.message ?? res.statusText, e?.fields)
   }
-  if (res.status === 204) return undefined as T
-  return (await res.json()) as T
+  // 204, or 202 for work the server started: no body.
+  const text = await res.text()
+  return (text ? JSON.parse(text) : undefined) as T
 }

@@ -26,3 +26,22 @@ export function playNewOrderChime() {
     osc.stop(t + 0.5)
   })
 }
+
+/** Robot trouble: two falling notes, lower than the chime so the two never blur. */
+export function playAlert() {
+  if (!ctx || ctx.state !== 'running') return
+  const start = ctx.currentTime
+  ;[660, 440, 660, 440].forEach((freq, i) => {
+    const t = start + i * 0.22
+    const osc = ctx!.createOscillator()
+    const gain = ctx!.createGain()
+    osc.type = 'square'
+    osc.frequency.value = freq
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.2)
+    osc.connect(gain).connect(ctx!.destination)
+    osc.start(t)
+    osc.stop(t + 0.22)
+  })
+}

@@ -60,7 +60,7 @@ function MyOrders({ className }: { className?: string }) {
   )
 }
 
-function LanguageSwitch({ className }: { className?: string }) {
+export function LanguageSwitch({ className }: { className?: string }) {
   const { t } = useTranslation()
   const { menu, loc } = useGuest()
   const setLocale = useCart((s) => s.setLocale)

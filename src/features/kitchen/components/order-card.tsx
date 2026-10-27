@@ -143,7 +143,13 @@ export function OrderCard({ order, locale, now, thresholds }: Props) {
 
       <CancelDialog
         open={cancelOpen}
-        number={order.number}
+        title={t('kitchen.cancelDialog.title', { number: order.number })}
+        hint={t('kitchen.cancelDialog.hint')}
+        reasons={[
+          t('kitchen.cancelDialog.reasons.outOfStock'),
+          t('kitchen.cancelDialog.reasons.guest'),
+          t('kitchen.cancelDialog.reasons.mistake'),
+        ]}
         onOpenChange={setCancelOpen}
         onConfirm={(reason) => {
           setCancelOpen(false)

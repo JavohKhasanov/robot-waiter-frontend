@@ -6,6 +6,8 @@ export type RealtimeMessage = {
   event_id?: number
   ts: string
   data?: unknown
+  /** the event's own payload, where the new state alone is not enough */
+  detail?: unknown
 }
 
 export type ConnectionState = 'connecting' | 'open' | 'closed'

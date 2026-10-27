@@ -1,19 +1,25 @@
 import { LayoutGroup } from 'motion/react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { AlertTriangle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useSurface } from '@/hooks/use-surface'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { useTick } from '@/hooks/use-tick'
 import { StaffGate } from '@/features/auth/staff-gate'
+import type { RealtimeMessage } from '@/lib/realtime/socket'
+import { isActiveTrip } from '@/lib/trips'
 import { useDevice } from '@/stores/device'
 import { BoardColumn } from './components/board-column'
 import { KitchenHeader } from './components/kitchen-header'
+import { RobotPanel } from './components/robot-panel'
 import { StartShift, enterShiftMode } from './components/start-shift'
-import { playNewOrderChime, unlockAudio } from './sound'
+import { playAlert, playNewOrderChime, unlockAudio } from './sound'
 import { BOARD_STATUSES, useBoard } from './use-board'
+import { type TripDetail, useRobots, useTrips } from './use-robots'
 
-/** Kitchen display: one screen, four columns, readable from 2–3 metres. */
+/** Kitchen display: four order columns and the robots, readable from 2–3 metres. */
 export function KitchenScreen() {
   useSurface('kitchen')
   // Dark by default: less glare in a bright kitchen, the KDS convention.
@@ -38,8 +44,40 @@ function KitchenBoard({ locale }: { locale: string }) {
   const [started, setStarted] = useState(false)
 
   const onNewOrder = useCallback(() => playNewOrderChime(), [])
-  const { query, connection, columns, offsetMs } = useBoard(onNewOrder)
+  // Trouble on a trip needs someone to walk over, so it sounds and stays
+  // on screen, big, until someone dismisses it.
+  const [alerts, setAlerts] = useState<{ id: number; text: string }[]>([])
+  const onTripEvent = useCallback(
+    (m: RealtimeMessage) => {
+      const d = (m.detail ?? {}) as TripDetail
+      let text: string
+      if (m.type === 'trip.wrong_tray') {
+        text = t('kitchen.robot.alerts.wrongTray', { tray: d.tray, table: d.at_table, owner: d.belongs_to_table })
+      } else if (m.type === 'trip.problem' && !d.retrying) {
+        text = t('kitchen.robot.alerts.stopFailed', { table: d.table, reason: d.reason })
+      } else if (m.type === 'trip.failed') {
+        text = t('kitchen.robot.alerts.failed', { reason: d.reason })
+      } else {
+        return
+      }
+      playAlert()
+      setAlerts((a) => [{ id: m.event_id ?? Date.now(), text }, ...a.filter((x) => x.id !== m.event_id)].slice(0, 3))
+    },
+    [t],
+  )
+  const { query, connection, columns, offsetMs } = useBoard(onNewOrder, onTripEvent)
+  const robotsQ = useRobots()
+  const tripsQ = useTrips()
   const now = useTick() + offsetMs
+  const robots = robotsQ.data ?? []
+  const trips = useMemo(() => tripsQ.data ?? [], [tripsQ.data])
+  // Ready orders already on a loading robot are not offered again.
+  const loadable = useMemo(() => {
+    const onRobot = new Set(trips.filter(isActiveTrip).flatMap((tr) => tr.slots.map((s) => s.order_id)))
+    return columns.ready.filter((o) => !onRobot.has(o.id))
+  }, [columns.ready, trips])
+  const withRobots = robots.length > 0
+  const grid = withRobots ? 'grid-cols-[repeat(4,minmax(0,1fr))_clamp(19rem,22vw,25rem)]' : 'grid-cols-4'
 
   const thresholds = query.data?.thresholds ?? { warn_minutes: 10, late_minutes: 20 }
 
@@ -52,19 +90,33 @@ function KitchenBoard({ locale }: { locale: string }) {
             {t('kitchen.loadError')}
           </div>
         )}
+        {alerts.map((a) => (
+          <div key={a.id} role="alert" className="flex items-center gap-4 border-b border-black/10 bg-status-late px-6 py-3 text-white">
+            <AlertTriangle className="size-8 shrink-0" />
+            <p className="flex-1 text-[1.35rem] leading-snug font-semibold">{a.text}</p>
+            <Button
+              variant="secondary"
+              className="h-12 rounded-xl px-6 text-lg"
+              onClick={() => setAlerts((list) => list.filter((x) => x.id !== a.id))}
+            >
+              {t('kitchen.robot.alerts.dismiss')}
+            </Button>
+          </div>
+        ))}
       </div>
       {query.isPending ? (
-        <div className="grid min-h-0 grid-cols-4 gap-4 p-4">
+        <div className={`grid min-h-0 gap-4 p-4 ${grid}`}>
           {BOARD_STATUSES.map((s) => (
             <Skeleton key={s} className="rounded-2xl" />
           ))}
         </div>
       ) : (
         <LayoutGroup>
-          <main className="grid min-h-0 grid-cols-4 gap-4 p-4">
+          <main className={`grid min-h-0 gap-4 p-4 ${grid}`}>
             {BOARD_STATUSES.map((s) => (
               <BoardColumn key={s} status={s} orders={columns[s]} locale={locale} now={now} thresholds={thresholds} />
             ))}
+            {withRobots && <RobotPanel robots={robots} trips={trips} loadable={loadable} locale={locale} now={now} />}
           </main>
         </LayoutGroup>
       )}

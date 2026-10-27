@@ -3,6 +3,7 @@ import type { Dish } from '@/lib/api/types'
 import { useSurface } from '@/hooks/use-surface'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { useDevice } from '@/stores/device'
+import { DeliveryScreen } from './delivery-screen'
 import { DeviceSettings } from './components/device-settings'
 import { DishDialog } from './components/dish-dialog'
 import { GuestHeader } from './components/guest-header'
@@ -11,6 +12,7 @@ import { MenuError, MenuSkeleton, OfflineBanner } from './components/states'
 import { TableSetup } from './components/table-setup'
 import { GuestProvider } from './guest-context'
 import { useOnline } from './use-online'
+import { useGuestRobot } from './use-robot'
 import { indexDishes, useGuestLocale, useMenuQuery, useTablesQuery } from './use-guest'
 
 type Props = {
@@ -34,6 +36,9 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
   const menuQ = useMenuQuery(paired)
   const tablesQ = useTablesQuery(paired)
   const loc = useGuestLocale(menuQ.data)
+  // A screen mounted on a robot shows the delivery instead of the menu
+  // while the robot is on a trip.
+  const robot = useGuestRobot(paired)
   const tableId = useDevice((s) => s.tableId)
   const setTable = useDevice((s) => s.setTable)
   const online = useOnline()
@@ -70,6 +75,11 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
         }}
       />
     )
+  } else if (robot.trip) {
+    const delivery = (
+      <DeliveryScreen trip={robot.trip} handoverSeconds={robot.query.data?.handover_seconds ?? 120} languages={ctx !== null} />
+    )
+    body = ctx ? <GuestProvider value={ctx}>{delivery}</GuestProvider> : delivery
   } else if (!table || !ctx) {
     body = (
       <div className="h-dvh overflow-y-auto">

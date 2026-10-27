@@ -7,7 +7,9 @@ import { kitchenApi } from '@/lib/api/kitchen'
 import { staffToken } from '@/lib/auth/staff'
 import type { KitchenBoard, Order, OrderStatus } from '@/lib/api/types'
 import { isOrderMessage, upsertOrder } from '@/lib/orders'
-import { useRealtime } from '@/lib/realtime/socket'
+import { type RealtimeMessage, useRealtime } from '@/lib/realtime/socket'
+import { isTripMessage } from '@/lib/trips'
+import { applyTripMessage, robotKeys } from './use-robots'
 
 export const BOARD_STATUSES = ['new', 'accepted', 'cooking', 'ready'] as const satisfies OrderStatus[]
 export type BoardStatus = (typeof BOARD_STATUSES)[number]
@@ -20,9 +22,10 @@ const onBoard = (o: Order) => (BOARD_STATUSES as readonly string[]).includes(o.s
 
 /**
  * The board: REST snapshot, patched live from the kitchen channel, with a
- * slow refetch as the second channel (TZ 3.2).
+ * slow refetch as the second channel (TZ 3.2). Robot trips ride the same
+ * socket.
  */
-export function useBoard(onNewOrder: (o: Order) => void) {
+export function useBoard(onNewOrder: (o: Order) => void, onTripEvent: (m: RealtimeMessage) => void) {
   const qc = useQueryClient()
   const query = useQuery({
     queryKey: boardKey,
@@ -38,12 +41,20 @@ export function useBoard(onNewOrder: (o: Order) => void) {
   const connection = useRealtime(
     ['kitchen'],
     (m) => {
+      if (isTripMessage(m.type)) {
+        applyTripMessage(qc, m)
+        onTripEvent(m)
+        return
+      }
       if (!isOrderMessage(m.type) || !m.data) return
       const order = m.data as Order
       qc.setQueryData<Board>(boardKey, (b) => b && { ...b, orders: upsertOrder(b.orders, order, onBoard) })
       if (m.type === 'order.created') onNewOrder(order)
     },
-    () => void qc.invalidateQueries({ queryKey: boardKey }),
+    () => {
+      void qc.invalidateQueries({ queryKey: boardKey })
+      void qc.invalidateQueries({ queryKey: robotKeys.trips })
+    },
     async () => ({ access_token: await staffToken() }),
   )
 

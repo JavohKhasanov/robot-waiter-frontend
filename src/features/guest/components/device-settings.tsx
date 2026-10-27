@@ -1,10 +1,15 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { guestApi } from '@/lib/api/guest'
+import type { GuestRobot } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 import { type ThemePref, useDevice } from '@/stores/device'
 import { useGuest } from '../guest-context'
+import { robotKey } from '../use-robot'
 
 type Props = {
   open: boolean
@@ -49,6 +54,8 @@ export function DeviceSettings({ open, onOpenChange }: Props) {
           </div>
         </section>
 
+        {open && <RobotSection />}
+
         <section className="space-y-3">
           <h3 className="text-base text-muted-foreground">{t('guest.settings.theme')}</h3>
           <div role="radiogroup" className="grid grid-cols-3 gap-2 rounded-2xl bg-muted p-1.5">
@@ -81,5 +88,46 @@ export function DeviceSettings({ open, onOpenChange }: Props) {
         </DialogClose>
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** Which robot this screen is mounted on; it then follows that robot's trips. */
+function RobotSection() {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const robots = useQuery({ queryKey: ['guest', 'robots'], queryFn: ({ signal }) => guestApi.robots(signal) })
+  const robotQ = useQuery({ queryKey: robotKey, queryFn: ({ signal }) => guestApi.robot(signal) })
+  const current = robotQ.data?.robot?.id ?? null
+  const mount = useMutation({
+    mutationFn: guestApi.mountOnRobot,
+    onSuccess: (res) => qc.setQueryData<GuestRobot>(robotKey, res),
+    onError: (err) => toast.error(err.message),
+  })
+  const selected = mount.isPending ? (mount.variables ?? null) : current
+  if (!robots.data?.length) return null
+  const options = [{ id: null, name: t('guest.settings.noRobot') }, ...robots.data]
+
+  return (
+    <section className="space-y-3">
+      <h3 className="text-base text-muted-foreground">{t('guest.settings.robot')}</h3>
+      <div role="radiogroup" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-2 rounded-2xl bg-muted p-1.5">
+        {options.map((r) => (
+          <button
+            key={r.id ?? 'none'}
+            type="button"
+            role="radio"
+            aria-checked={selected === r.id}
+            disabled={mount.isPending}
+            onClick={() => mount.mutate(r.id)}
+            className={cn(
+              'h-14 truncate rounded-xl px-3 text-base font-medium transition-colors',
+              selected === r.id ? 'bg-card text-foreground shadow-sm ring-1 ring-border' : 'text-muted-foreground',
+            )}
+          >
+            {r.name}
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
