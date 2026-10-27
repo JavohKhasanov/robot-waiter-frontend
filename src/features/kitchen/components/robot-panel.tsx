@@ -1,11 +1,14 @@
-import { AlertTriangle, BatteryCharging, BatteryMedium, Bot, Check, ChefHat, Home, Loader2, MapPin, PackageCheck, Undo2, WifiOff } from 'lucide-react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { AlertTriangle, ArrowDown, ArrowUp, BatteryCharging, BatteryMedium, Bot, Check, ChefHat, Home, Loader2, MapPin, PackageCheck, Undo2, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { kitchenApi } from '@/lib/api/kitchen'
 import type { Order, Robot, RobotFault, StopStatus, Trip, TripStop } from '@/lib/api/types'
-import { isActiveTrip } from '@/lib/trips'
+import { isActiveTrip, upsertTrip } from '@/lib/trips'
 import { cn } from '@/lib/utils'
-import { useTripAction } from '../use-robots'
+import { robotKeys, useTripAction } from '../use-robots'
 import { CancelDialog } from './cancel-dialog'
 import { LoadDialog } from './load-dialog'
 
@@ -33,12 +36,13 @@ export function RobotPanel({ robots, trips, loadable, locale, now }: Props) {
         {robots.length === 0 ? (
           <p className="rounded-2xl border-2 border-dashed p-5 text-base text-muted-foreground">{t('kitchen.robot.none')}</p>
         ) : (
-          robots.map((r) => {
+          ranked(robots, trips).map(({ robot: r, recommended }) => {
             const mine = trips.filter((tr) => tr.robot_id === r.id)
             return (
               <RobotCard
                 key={r.id}
                 robot={r}
+                recommended={recommended}
                 trip={mine.find(isActiveTrip)}
                 last={mine.find((tr) => !isActiveTrip(tr))}
                 loadable={loadable}
@@ -53,7 +57,21 @@ export function RobotPanel({ robots, trips, loadable, locale, now }: Props) {
   )
 }
 
+/**
+ * Robots that can take a trip now come first, the fullest battery first,
+ * and with more than one robot the first free one is recommended (TZ 5.5.10).
+ */
+function ranked(robots: Robot[], trips: Trip[]) {
+  const busy = new Set(trips.filter(isActiveTrip).map((t) => t.robot_id))
+  const free = (r: Robot) => r.online && r.ready && r.faults.length === 0 && !busy.has(r.id)
+  const sorted = [...robots].sort(
+    (a, b) => Number(free(b)) - Number(free(a)) || (b.battery_pct ?? -1) - (a.battery_pct ?? -1) || a.name.localeCompare(b.name),
+  )
+  return sorted.map((r, i) => ({ robot: r, recommended: robots.length > 1 && i === 0 && free(r) }))
+}
+
 type CardProps = {
+  recommended?: boolean
   robot: Robot
   trip: Trip | undefined
   last: Trip | undefined
@@ -62,7 +80,7 @@ type CardProps = {
   now: number
 }
 
-function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
+function RobotCard({ robot, recommended, trip, last, loadable, locale, now }: CardProps) {
   const { t } = useTranslation()
   const action = useTripAction()
   const [loadOpen, setLoadOpen] = useState(false)
@@ -77,6 +95,9 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
       <header className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <h3 className="truncate text-[1.5rem] leading-tight font-bold">{robot.name}</h3>
+          {recommended && (
+            <span className="rounded-full bg-status-ready/15 px-2.5 py-1 text-sm font-medium">{t('kitchen.robot.recommended')}</span>
+          )}
           {robot.simulated && (
             <span className="rounded-full bg-muted px-2.5 py-1 text-sm font-medium text-muted-foreground">{t('kitchen.robot.simulated')}</span>
           )}
@@ -229,6 +250,7 @@ function LoadingChecklist({ trip, busy, canMove, onSend }: { trip: Trip; busy: b
 
   return (
     <div className="space-y-2.5">
+      {trip.stops.length > 1 && <Route trip={trip} />}
       <p className="text-base font-medium text-muted-foreground">{t('kitchen.robot.loadingHint')}</p>
       <ul className="space-y-2">
         {[...trip.slots]
@@ -347,5 +369,58 @@ function LastTrip({ trip }: { trip: Trip }) {
       <span className="ml-2 tabular">{t('kitchen.robot.last.delivered', { done: delivered, total: trip.slots.length })}</span>
       {trip.failure && <span className="mt-1 block text-muted-foreground">{trip.failure}</span>}
     </p>
+  )
+}
+
+/**
+ * The order the robot visits the tables in. The server proposes
+ * nearest-first; the cook can move a table earlier or later before sending.
+ */
+function Route({ trip }: { trip: Trip }) {
+  const { t } = useTranslation()
+  const qc = useQueryClient()
+  const stops = [...trip.stops].sort((a, b) => a.position - b.position)
+  const move = useMutation({
+    mutationFn: (ids: string[]) => kitchenApi.reorderStops(trip.id, ids),
+    onSuccess: (tr) => qc.setQueryData<Trip[]>(robotKeys.trips, (list) => list && upsertTrip(list, tr)),
+    onError: () => toast.error(t('kitchen.robot.routeFailed')),
+  })
+  const swap = (i: number, j: number) => {
+    const ids = stops.map((s) => s.id)
+    ;[ids[i], ids[j]] = [ids[j]!, ids[i]!]
+    move.mutate(ids)
+  }
+  return (
+    <div className="space-y-1.5">
+      <p className="text-base font-medium text-muted-foreground">{t('kitchen.robot.route')}</p>
+      <ol className="space-y-1.5">
+        {stops.map((s, i) => (
+          <li key={s.id} className="flex items-center gap-2 rounded-xl bg-muted/60 py-1 pr-1 pl-3">
+            <span className="tabular grid size-8 shrink-0 place-items-center rounded-full bg-card text-base font-bold ring-1 ring-border">{i + 1}</span>
+            <span className="flex-1 text-lg font-semibold">{t('kitchen.table', { number: s.table.number })}</span>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label={t('kitchen.robot.earlier', { number: s.table.number })}
+              disabled={i === 0 || move.isPending}
+              onClick={() => swap(i, i - 1)}
+            >
+              <ArrowUp className="size-5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="size-11"
+              aria-label={t('kitchen.robot.later', { number: s.table.number })}
+              disabled={i === stops.length - 1 || move.isPending}
+              onClick={() => swap(i, i + 1)}
+            >
+              <ArrowDown className="size-5" />
+            </Button>
+          </li>
+        ))}
+      </ol>
+    </div>
   )
 }

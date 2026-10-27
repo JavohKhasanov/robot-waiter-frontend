@@ -24,4 +24,7 @@ export const kitchenApi = {
   confirmLoading: (id: string) => request<Trip>(`${trip(id)}/confirm-loading`, { method: 'POST' }),
   dispatch: (id: string) => request<Trip>(`${trip(id)}/dispatch`, { method: 'POST' }),
   cancelTrip: (id: string, reason: string) => request<Trip>(`${trip(id)}/cancel`, { method: 'POST', body: { reason } }),
+  /** Visit order of the tables, first to last; only while loading. */
+  reorderStops: (id: string, stopIds: string[]) =>
+    request<Trip>(`${trip(id)}/stops/order`, { method: 'POST', body: { stop_ids: stopIds } }),
 }
