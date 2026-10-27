@@ -114,9 +114,19 @@ export type Robot = {
   detail?: string
   /** a development robot that only exists in the server's memory */
   simulated: boolean
+  /** reasons it must not be sent anywhere; empty when it can drive */
+  faults: RobotFault[]
   /** kitchen and home points are set, so the robot can take trips */
   ready: boolean
   checked_at: string
+}
+
+export type RobotFaultCode = 'emergency_stop' | 'manual_control' | 'drive_error' | 'position_lost' | 'state_unknown'
+
+export type RobotFault = {
+  code: RobotFaultCode
+  /** the robot's own words, for whoever fixes it */
+  detail?: string
 }
 
 export type TripStatus = 'loading' | 'delivering' | 'returning' | 'completed' | 'cancelled' | 'failed'

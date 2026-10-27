@@ -2,7 +2,7 @@ import { AlertTriangle, BatteryCharging, BatteryMedium, Bot, Check, ChefHat, Hom
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
-import type { Order, Robot, StopStatus, Trip, TripStop } from '@/lib/api/types'
+import type { Order, Robot, RobotFault, StopStatus, Trip, TripStop } from '@/lib/api/types'
 import { isActiveTrip } from '@/lib/trips'
 import { cn } from '@/lib/utils'
 import { useTripAction } from '../use-robots'
@@ -68,6 +68,9 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
   const [loadOpen, setLoadOpen] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
   const busy = action.isPending
+  // A robot with a fault takes a move and stands still; the server refuses
+  // to send it, so the buttons say so first.
+  const canMove = robot.online && robot.faults.length === 0
 
   return (
     <article className={cn('space-y-4 rounded-2xl bg-card p-4 ring-1 ring-border', trip?.failure && 'ring-2 ring-status-late')}>
@@ -80,6 +83,8 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
         </div>
         <RobotStatus robot={robot} />
       </header>
+
+      {robot.online && robot.faults.length > 0 && <Faults faults={robot.faults} />}
 
       {!trip && (
         <div className="space-y-2.5">
@@ -101,7 +106,7 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
             <Button
               variant="outline"
               className="h-14 rounded-xl text-base"
-              disabled={!robot.online || !robot.ready || busy}
+              disabled={!canMove || !robot.ready || busy}
               onClick={() => action.mutate({ kind: 'errand', robotId: robot.id, to: 'kitchen' })}
             >
               <ChefHat className="size-5" />
@@ -110,7 +115,7 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
             <Button
               variant="outline"
               className="h-14 rounded-xl text-base"
-              disabled={!robot.online || !robot.ready || busy}
+              disabled={!canMove || !robot.ready || busy}
               onClick={() => action.mutate({ kind: 'errand', robotId: robot.id, to: 'home' })}
             >
               <Home className="size-5" />
@@ -121,7 +126,9 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
         </div>
       )}
 
-      {trip?.status === 'loading' && <LoadingChecklist key={trip.id} trip={trip} busy={busy} onSend={(confirmed) => action.mutate({ kind: 'send', id: trip.id, confirmed })} />}
+      {trip?.status === 'loading' && (
+        <LoadingChecklist key={trip.id} trip={trip} busy={busy} canMove={canMove} onSend={(confirmed) => action.mutate({ kind: 'send', id: trip.id, confirmed })} />
+      )}
 
       {trip && trip.status !== 'loading' && <TripProgress trip={trip} now={now} />}
 
@@ -157,6 +164,27 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
   )
 }
 
+function Faults({ faults }: { faults: RobotFault[] }) {
+  const { t } = useTranslation()
+  return (
+    <div role="alert" className="space-y-2 rounded-xl bg-status-late/12 px-3 py-2.5">
+      <p className="flex items-center gap-2 text-lg font-semibold text-status-late">
+        <AlertTriangle className="size-5 shrink-0" />
+        {t('kitchen.robot.fault.title')}
+      </p>
+      <ul className="space-y-1.5">
+        {faults.map((f) => (
+          <li key={f.code} className="text-base leading-snug">
+            <span className="font-medium">{t(`kitchen.robot.fault.${f.code}`)}</span>
+            {f.code === 'drive_error' && <span className="block">{t('kitchen.robot.fault.drive_errorHint')}</span>}
+            {f.detail && <span className="block text-sm break-words text-muted-foreground">{f.detail}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function RobotStatus({ robot }: { robot: Robot }) {
   const { t } = useTranslation()
   if (!robot.online) {
@@ -189,7 +217,7 @@ function RobotStatus({ robot }: { robot: Robot }) {
  * (TZ 5.2.3). The ticks are a checklist for the cook; the server records
  * the confirmation itself.
  */
-function LoadingChecklist({ trip, busy, onSend }: { trip: Trip; busy: boolean; onSend: (confirmed: boolean) => void }) {
+function LoadingChecklist({ trip, busy, canMove, onSend }: { trip: Trip; busy: boolean; canMove: boolean; onSend: (confirmed: boolean) => void }) {
   const { t } = useTranslation()
   const confirmed = trip.loaded_at !== null
   const [ticked, setTicked] = useState<Set<number>>(() => new Set(confirmed ? trip.slots.map((s) => s.tray) : []))
@@ -248,7 +276,7 @@ function LoadingChecklist({ trip, busy, onSend }: { trip: Trip; busy: boolean; o
       </ul>
       <Button
         className="h-16 w-full rounded-xl bg-status-ready text-xl font-semibold text-white hover:bg-status-ready/90"
-        disabled={!all || busy}
+        disabled={!all || !canMove || busy}
         onClick={() => onSend(confirmed)}
       >
         {busy && <Loader2 className="size-6 animate-spin" />}

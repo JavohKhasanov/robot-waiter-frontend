@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { ApiError } from '@/lib/api/client'
 import { kitchenApi } from '@/lib/api/kitchen'
-import type { Trip } from '@/lib/api/types'
+import type { RobotFaultCode, Trip } from '@/lib/api/types'
 import type { RealtimeMessage } from '@/lib/realtime/socket'
 import { upsertTrip } from '@/lib/trips'
 
@@ -41,6 +41,8 @@ export type TripDetail = {
   reason?: string
   retrying?: boolean
   home?: boolean
+  /** set while the trip waits for the robot's fault to clear */
+  fault?: RobotFaultCode
 }
 
 export function applyTripMessage(qc: QueryClient, m: RealtimeMessage) {
@@ -84,7 +86,7 @@ export function useTripAction() {
     },
     onError: (err) => {
       void qc.invalidateQueries({ queryKey: robotKeys.trips })
-      const known = err instanceof ApiError && ['robot_busy', 'loading_not_confirmed', 'orders_not_loadable'].includes(err.code)
+      const known = err instanceof ApiError && ['robot_busy', 'loading_not_confirmed', 'orders_not_loadable', 'robot_fault'].includes(err.code)
       toast.error(known ? t(`kitchen.robot.errors.${err.code}` as 'kitchen.robot.errors.robot_busy') : t('kitchen.failed', { message: err.message }))
     },
   })

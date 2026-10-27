@@ -53,6 +53,8 @@ function KitchenBoard({ locale }: { locale: string }) {
       let text: string
       if (m.type === 'trip.wrong_tray') {
         text = t('kitchen.robot.alerts.wrongTray', { tray: d.tray, table: d.at_table, owner: d.belongs_to_table })
+      } else if (m.type === 'trip.problem' && d.fault) {
+        text = t('kitchen.robot.alerts.held', { fault: t(`kitchen.robot.fault.${d.fault}`) })
       } else if (m.type === 'trip.problem' && !d.retrying) {
         text = t('kitchen.robot.alerts.stopFailed', { table: d.table, reason: d.reason })
       } else if (m.type === 'trip.failed') {
