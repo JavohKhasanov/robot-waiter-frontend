@@ -11,14 +11,21 @@ import { type RealtimeMessage, useRealtime } from '@/lib/realtime/socket'
 import { isTripMessage } from '@/lib/trips'
 import { applyTripMessage, robotKeys } from './use-robots'
 
-export const BOARD_STATUSES = ['new', 'accepted', 'cooking', 'ready'] as const satisfies OrderStatus[]
+/**
+ * The board's columns. "Accepted" has none: the one tap on a new order
+ * accepts and starts it, and an accepted order left from before shows with
+ * the cooking ones.
+ */
+export const BOARD_STATUSES = ['new', 'cooking', 'ready'] as const satisfies OrderStatus[]
 export type BoardStatus = (typeof BOARD_STATUSES)[number]
+const columnOf = (s: OrderStatus): BoardStatus | null =>
+  s === 'accepted' ? 'cooking' : (BOARD_STATUSES as readonly string[]).includes(s) ? (s as BoardStatus) : null
 
 const boardKey = ['kitchen', 'board'] as const
 
 /** Board plus the server clock offset measured when it was fetched. */
 type Board = KitchenBoard & { offsetMs: number }
-const onBoard = (o: Order) => (BOARD_STATUSES as readonly string[]).includes(o.status)
+const onBoard = (o: Order) => columnOf(o.status) !== null
 
 /**
  * The board: REST snapshot, patched live from the kitchen channel, with a
@@ -59,9 +66,10 @@ export function useBoard(onNewOrder: (o: Order) => void, onTripEvent: (m: Realti
   )
 
   const columns = useMemo(() => {
-    const by: Record<BoardStatus, Order[]> = { new: [], accepted: [], cooking: [], ready: [] }
+    const by: Record<BoardStatus, Order[]> = { new: [], cooking: [], ready: [] }
     for (const o of query.data?.orders ?? []) {
-      if (onBoard(o)) by[o.status as BoardStatus].push(o)
+      const col = columnOf(o.status)
+      if (col) by[col].push(o)
     }
     for (const list of Object.values(by)) list.sort((a, b) => a.created_at.localeCompare(b.created_at))
     return by
@@ -71,14 +79,12 @@ export function useBoard(onNewOrder: (o: Order) => void, onTripEvent: (m: Realti
 }
 
 export type OrderAction =
-  | { kind: 'accept' | 'start' | 'ready'; id: string }
+  | { kind: 'start' | 'ready'; id: string }
   | { kind: 'item'; id: string; itemId: string; ready: boolean }
   | { kind: 'cancel'; id: string; reason: string }
 
 function run(a: OrderAction): Promise<Order> {
   switch (a.kind) {
-    case 'accept':
-      return kitchenApi.accept(a.id)
     case 'start':
       return kitchenApi.start(a.id)
     case 'ready':

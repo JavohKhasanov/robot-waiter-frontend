@@ -7,7 +7,6 @@ const trip = (id: string) => `/api/v1/kitchen/trips/${encodeURIComponent(id)}`
 
 export const kitchenApi = {
   board: (signal?: AbortSignal) => request<KitchenBoard>(base, { signal }),
-  accept: (id: string) => request<Order>(`${one(id)}/accept`, { method: 'POST' }),
   start: (id: string) => request<Order>(`${one(id)}/start`, { method: 'POST' }),
   ready: (id: string) => request<Order>(`${one(id)}/ready`, { method: 'POST' }),
   itemReady: (id: string, itemId: string, ready: boolean) =>

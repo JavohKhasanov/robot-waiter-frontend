@@ -15,7 +15,6 @@ type Props = {
 
 const accent: Record<BoardStatus, string> = {
   new: 'bg-status-new',
-  accepted: 'bg-muted-foreground',
   cooking: 'bg-status-waiting',
   ready: 'bg-status-ready',
 }
@@ -25,11 +24,11 @@ export function BoardColumn({ status, orders, locale, now, thresholds }: Props) 
   return (
     <section className="flex min-h-0 flex-col rounded-2xl bg-muted/50">
       <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 className="flex items-center gap-3 text-[1.35rem] font-semibold">
-          <span className={cn('size-3 rounded-full', accent[status])} />
-          {t(`kitchen.columns.${status}`)}
+        <h2 className="flex min-w-0 items-center gap-3 text-[clamp(1rem,1.25vw,1.35rem)] font-semibold">
+          <span className={cn('size-3 shrink-0 rounded-full', accent[status])} />
+          <span className="truncate">{t(`kitchen.columns.${status}`)}</span>
         </h2>
-        <span className="tabular grid h-9 min-w-9 place-items-center rounded-full bg-card px-2.5 text-lg font-bold ring-1 ring-border">
+        <span className="tabular grid h-9 min-w-9 shrink-0 place-items-center rounded-full bg-card px-2.5 text-lg font-bold ring-1 ring-border">
           {orders.length}
         </span>
       </header>

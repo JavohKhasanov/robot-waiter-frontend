@@ -32,7 +32,10 @@ export function OrderCard({ order, locale, now, thresholds }: Props) {
   const urgency: Urgency =
     order.status === 'ready' ? 'fresh' : minutes >= thresholds.late_minutes ? 'late' : minutes >= thresholds.warn_minutes ? 'warn' : 'fresh'
   const done = order.items.filter((i) => i.ready_at).length
-  const itemsTappable = order.status === 'accepted' || order.status === 'cooking' || order.status === 'ready'
+  // Dishes can be ticked from the start: a drink ready at once skips the
+  // order straight to ready, and the server records the steps in between.
+  const itemsTappable = order.status === 'new' || order.status === 'accepted' || order.status === 'cooking' || order.status === 'ready'
+  const cooking = order.status === 'accepted' || order.status === 'cooking'
   const busy = action.isPending
   const cancellable = order.status === 'new' || order.status === 'accepted' || order.status === 'cooking'
 
@@ -62,18 +65,19 @@ export function OrderCard({ order, locale, now, thresholds }: Props) {
         <span aria-hidden className="pointer-events-none absolute inset-0 animate-pulse rounded-2xl ring-2 ring-status-new" />
       )}
 
-      <div className="space-y-3 py-4 pr-4 pl-6">
-        <header className="flex items-start justify-between gap-3">
+      <div className="space-y-3 py-4 pr-3 pl-5">
+        {/* Wraps rather than overlaps when the column is narrow. */}
+        <header className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
           <div className="min-w-0">
-            <div className="tabular text-[2.2rem] leading-none font-bold tracking-[-0.02em]">#{order.number}</div>
+            <div className="tabular text-[clamp(1.6rem,2.1vw,2.2rem)] leading-none font-bold tracking-[-0.02em]">#{order.number}</div>
             <div className="mt-1.5 text-lg font-semibold">
               {t('kitchen.table', { number: order.table.number })}
               <span className="ml-2 font-normal text-muted-foreground">{pick(order.table.name, locale, 'uz')}</span>
             </div>
           </div>
-          <div className="text-right">
+          <div className="shrink-0 text-right">
             <Elapsed ms={ageMs} urgency={urgency} />
-            {order.status === 'cooking' && (
+            {cooking && (
               <div className="tabular mt-1 text-sm text-muted-foreground">{t('kitchen.itemsReady', { done, total: order.items.length })}</div>
             )}
           </div>
@@ -87,15 +91,20 @@ export function OrderCard({ order, locale, now, thresholds }: Props) {
                 disabled={!itemsTappable || busy}
                 onClick={() => toggleItem(item)}
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left transition-colors',
+                  'flex w-full items-start gap-2.5 rounded-xl px-2.5 py-2.5 text-left transition-colors',
                   itemsTappable && 'bg-muted/60 active:bg-muted',
                   item.ready_at && 'bg-status-ready/12',
                   !itemsTappable && 'cursor-default',
                 )}
               >
-                <span className="tabular w-10 shrink-0 text-[1.35rem] leading-tight font-bold">{item.quantity}×</span>
+                <span className="tabular w-9 shrink-0 text-[clamp(1rem,1.3vw,1.35rem)] leading-tight font-bold">{item.quantity}×</span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block text-[1.2rem] leading-tight font-semibold', item.ready_at && 'text-muted-foreground line-through decoration-2')}>
+                  <span
+                    className={cn(
+                      'block text-[clamp(0.95rem,1.15vw,1.2rem)] leading-tight font-semibold break-words',
+                      item.ready_at && 'text-muted-foreground line-through decoration-2',
+                    )}
+                  >
                     {pick(item.name, locale, 'uz')}
                   </span>
                   {item.note && (
@@ -160,26 +169,22 @@ export function OrderCard({ order, locale, now, thresholds }: Props) {
   )
 }
 
-function PrimaryAction({ order, busy, onAction }: { order: Order; busy: boolean; onAction: (k: 'accept' | 'start' | 'ready') => void }) {
+function PrimaryAction({ order, busy, onAction }: { order: Order; busy: boolean; onAction: (k: 'start' | 'ready') => void }) {
   const { t } = useTranslation()
   const spinner = busy && <Loader2 className="size-6 animate-spin" />
-  const base = 'h-16 flex-1 rounded-xl text-xl font-semibold'
+  // Long labels wrap instead of pushing the cancel button off the card.
+  const base = 'h-16 min-w-0 flex-1 shrink rounded-xl px-3 text-[clamp(0.95rem,1.2vw,1.25rem)] leading-tight font-semibold whitespace-normal'
 
   switch (order.status) {
     case 'new':
+      // Accepts and starts in one tap; the order moves to "cooking".
       return (
-        <Button className={base} disabled={busy} onClick={() => onAction('accept')}>
+        <Button className={base} disabled={busy} onClick={() => onAction('start')}>
           {spinner}
           {t('kitchen.accept')}
         </Button>
       )
     case 'accepted':
-      return (
-        <Button className={base} disabled={busy} onClick={() => onAction('start')}>
-          {spinner}
-          {t('kitchen.start')}
-        </Button>
-      )
     case 'cooking':
       return (
         <Button
@@ -209,7 +214,7 @@ function Elapsed({ ms, urgency }: { ms: number; urgency: Urgency }) {
   return (
     <div
       className={cn(
-        'tabular text-[1.6rem] leading-none font-bold',
+        'tabular text-[clamp(1.15rem,1.5vw,1.6rem)] leading-none font-bold',
         urgency === 'warn' && 'text-status-waiting',
         urgency === 'late' && 'text-status-late',
         urgency === 'fresh' && 'text-muted-foreground',

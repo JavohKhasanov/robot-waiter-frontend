@@ -59,6 +59,23 @@ html[data-surface='guest'] {
 html[data-surface='kitchen'] {
   font-size: 125%; /* 20px rem: read from 2-3 metres */
 }
+/* A kitchen screen narrower than a TV is a laptop or tablet read from
+   closer up; the scale steps down so the columns keep room for the dishes. */
+@media (max-width: 1599px) {
+  html[data-surface='kitchen'] {
+    font-size: 112.5%;
+  }
+}
+@media (max-width: 1366px) {
+  html[data-surface='kitchen'] {
+    font-size: 100%;
+  }
+}
+@media (max-width: 1100px) {
+  html[data-surface='kitchen'] {
+    font-size: 87.5%;
+  }
+}
 html[data-surface='admin'] {
   font-size: 87.5%; /* 14px rem: dense desk work */
 }

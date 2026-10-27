@@ -19,7 +19,7 @@ import { playAlert, playNewOrderChime, unlockAudio } from './sound'
 import { BOARD_STATUSES, useBoard } from './use-board'
 import { type TripDetail, useRobots, useTrips } from './use-robots'
 
-/** Kitchen display: four order columns and the robots, readable from 2–3 metres. */
+/** Kitchen display: three order columns and the robots, readable from 2–3 metres. */
 export function KitchenScreen() {
   useSurface('kitchen')
   // Dark by default: less glare in a bright kitchen, the KDS convention.
@@ -79,7 +79,9 @@ function KitchenBoard({ locale }: { locale: string }) {
     return columns.ready.filter((o) => !onRobot.has(o.id))
   }, [columns.ready, trips])
   const withRobots = robots.length > 0
-  const grid = withRobots ? 'grid-cols-[repeat(4,minmax(0,1fr))_clamp(19rem,22vw,25rem)]' : 'grid-cols-4'
+  // Columns keep a readable width; a screen too narrow for all of them
+  // scrolls sideways instead of squeezing the cards.
+  const grid = withRobots ? 'grid-cols-[repeat(3,minmax(13rem,1fr))_minmax(15rem,18rem)]' : 'grid-cols-[repeat(3,minmax(13rem,1fr))]'
 
   const thresholds = query.data?.thresholds ?? { warn_minutes: 10, late_minutes: 20 }
 
@@ -114,7 +116,7 @@ function KitchenBoard({ locale }: { locale: string }) {
         </div>
       ) : (
         <LayoutGroup>
-          <main className={`grid min-h-0 gap-4 p-4 ${grid}`}>
+          <main className={`grid min-h-0 gap-4 overflow-x-auto p-4 ${grid}`}>
             {BOARD_STATUSES.map((s) => (
               <BoardColumn key={s} status={s} orders={columns[s]} locale={locale} now={now} thresholds={thresholds} />
             ))}

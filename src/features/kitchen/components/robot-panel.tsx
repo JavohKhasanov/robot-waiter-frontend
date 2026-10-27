@@ -90,7 +90,7 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
         <div className="space-y-2.5">
           {last && <LastTrip trip={last} />}
           <Button
-            className="h-16 w-full rounded-xl text-xl font-semibold"
+            className="h-16 w-full rounded-xl px-3 text-[clamp(1.05rem,1.3vw,1.25rem)] font-semibold"
             disabled={!robot.online || !robot.ready || busy}
             onClick={() => setLoadOpen(true)}
           >
@@ -105,7 +105,7 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
           <div className="grid grid-cols-2 gap-2">
             <Button
               variant="outline"
-              className="h-14 rounded-xl text-base"
+              className="h-14 min-w-0 rounded-xl px-2 text-[clamp(0.9rem,1.05vw,1rem)]"
               disabled={!canMove || !robot.ready || busy}
               onClick={() => action.mutate({ kind: 'errand', robotId: robot.id, to: 'kitchen' })}
             >
@@ -114,7 +114,7 @@ function RobotCard({ robot, trip, last, loadable, locale, now }: CardProps) {
             </Button>
             <Button
               variant="outline"
-              className="h-14 rounded-xl text-base"
+              className="h-14 min-w-0 rounded-xl px-2 text-[clamp(0.9rem,1.05vw,1rem)]"
               disabled={!canMove || !robot.ready || busy}
               onClick={() => action.mutate({ kind: 'errand', robotId: robot.id, to: 'home' })}
             >
