@@ -1,5 +1,5 @@
 import { Link, Outlet } from '@tanstack/react-router'
-import { Bot, ChartColumn, ChefHat, LayoutGrid, LogOut, MonitorSmartphone, ReceiptText, Settings, ShieldX, Users, UtensilsCrossed } from 'lucide-react'
+import { Bot, ChartColumn, ChefHat, LayoutGrid, LogOut, MonitorSmartphone, ReceiptText, ScrollText, Settings, ShieldX, Users, UtensilsCrossed } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
@@ -71,6 +71,7 @@ function Frame() {
     { to: '/admin/robots', label: t('admin.nav.robots'), icon: Bot, roles: ['admin'] },
     { to: '/admin/staff', label: t('admin.nav.staff'), icon: Users, roles: ['admin'] },
     { to: '/admin/screens', label: t('admin.nav.screens'), icon: MonitorSmartphone, roles: ['manager', 'admin'] },
+    { to: '/admin/logs', label: t('admin.nav.logs'), icon: ScrollText, roles: ['manager', 'admin'] },
     { to: '/admin/settings', label: t('admin.nav.settings'), icon: Settings, roles: ['admin'] },
   ]
   const items = nav.filter((n) => n.roles.includes(user.role))

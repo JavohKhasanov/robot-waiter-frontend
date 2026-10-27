@@ -157,6 +157,43 @@ export type Report = {
   robots: { id: string; name: string; trips: number; completed: number; failed: number; orders: number; busy_seconds: number }[]
 }
 
+export type Page<T> = { entries: T[]; next: number }
+
+export type ErrorEntry = {
+  id: number
+  source: 'robot' | 'trip' | 'server'
+  code: string
+  message: string
+  robot?: string
+  trip_id?: string
+  order_id?: string
+  at: string
+}
+
+export type ActionEntry = {
+  id: number
+  actor?: string
+  action: string
+  object_type?: string
+  object_id?: string
+  old?: unknown
+  new?: unknown
+  ip?: string
+  at: string
+}
+
+export type HandoverEntry = {
+  id: number
+  result: 'success' | 'wrong_tray' | 'timeout'
+  tray: number | null
+  table_number: number
+  order_id: string | null
+  order_number: number | null
+  robot: string
+  screen?: string
+  at: string
+}
+
 const enc = encodeURIComponent
 
 export const adminApi = {
@@ -214,6 +251,9 @@ export const adminApi = {
     return request<Report>(`/api/v1/admin/reports?${q}`, { signal })
   },
 
+  log: <T,>(kind: 'errors' | 'handovers' | 'audit', before: number, signal?: AbortSignal) =>
+    request<Page<T>>(`/api/v1/admin/logs/${kind}${before ? `?before=${before}` : ''}`, { signal }),
+
   screens: (signal?: AbortSignal) =>
     request<{ devices: Screen[] }>('/api/v1/admin/devices', { signal }).then((r) => r.devices),
   revokeScreen: (id: string) => request<void>(`/api/v1/admin/devices/${enc(id)}`, { method: 'DELETE' }),
@@ -233,4 +273,5 @@ export const adminKeys = {
   orders: (date: string | null, statuses: string[]) => ['admin', 'orders', date, statuses] as const,
   order: (id: string) => ['admin', 'order', id] as const,
   report: (from: string | null, to: string | null) => ['admin', 'report', from, to] as const,
+  log: (kind: string) => ['admin', 'log', kind] as const,
 }
