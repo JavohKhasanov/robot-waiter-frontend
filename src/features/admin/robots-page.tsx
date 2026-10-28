@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { BatteryMedium, Bot, Loader2, Plus, RefreshCw, Wifi, WifiOff } from 'lucide-react'
-import { useState } from 'react'
+import { BatteryMedium, Bot, CheckCircle2, KeyRound, Loader2, Plus, RefreshCw, Smartphone, Wifi, WifiOff } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { useTick } from '@/hooks/use-tick'
 import { type AdminRobot, type RobotAdd, adminApi, adminKeys } from '@/lib/api/admin'
 import { cn } from '@/lib/utils'
 import { AdminOnly, PageHeader } from './admin-shell'
@@ -60,6 +61,7 @@ function RobotCard({ robot }: { robot: AdminRobot }) {
   const qc = useQueryClient()
   const errText = useErrorText()
   const ago = useAgo()
+  const [pairing, setPairing] = useState(false)
   const [form, setForm] = useState({
     name: robot.name,
     address: robot.address,
@@ -140,9 +142,21 @@ function RobotCard({ robot }: { robot: AdminRobot }) {
               <span>{t(`admin.robots.drivers.${robot.driver}`)}</span>
               <span>{t('admin.robots.checked', { ago: ago(robot.checked_at) })}</span>
             </p>
+            {robot.driver === 'autoxing_link' && (
+              <p className={cn('mt-0.5 flex items-center gap-1 text-sm', robot.link ? 'text-muted-foreground' : 'text-status-late')}>
+                <Smartphone className="size-3.5" />
+                {robot.link ? t('admin.robots.link.connected', { device: robot.link.device, app: robot.link.app }) : t('admin.robots.link.notConnected')}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex gap-2">
+          {robot.driver === 'autoxing_link' && (
+            <Button variant="outline" size="sm" onClick={() => setPairing(true)}>
+              <KeyRound />
+              {t('admin.robots.link.pair')}
+            </Button>
+          )}
           <Button variant="outline" size="sm" disabled={test.isPending} onClick={() => test.mutate()}>
             {test.isPending ? <Loader2 className="animate-spin" /> : <Wifi />}
             {t('admin.robots.test')}
@@ -168,7 +182,7 @@ function RobotCard({ robot }: { robot: AdminRobot }) {
         <Field label={t('admin.robots.name')} error={errors.name}>
           {(id, invalid) => <Input id={id} aria-invalid={invalid} value={form.name} onChange={(e) => set('name', e.target.value)} />}
         </Field>
-        {robot.driver !== 'fake' && (
+        {robot.driver === 'autoxing_local' && (
           <Field label={t('admin.robots.address')} error={errors.address}>
             {(id, invalid) => <Input id={id} aria-invalid={invalid} value={form.address} onChange={(e) => set('address', e.target.value)} />}
           </Field>
@@ -219,7 +233,88 @@ function RobotCard({ robot }: { robot: AdminRobot }) {
           </Button>
         </div>
       </form>
+      {pairing && <PairDialog robot={robot} onClose={() => setPairing(false)} />}
     </section>
+  )
+}
+
+/**
+ * A code to type on the robot's screen. The dialog watches the robot list
+ * and turns to "paired" once the app connects with its new key.
+ */
+function PairDialog({ robot, onClose }: { robot: AdminRobot; onClose: () => void }) {
+  const { t } = useTranslation()
+  const errText = useErrorText()
+  const now = useTick()
+  // A link that started after the dialog opened is the new pairing.
+  const [before] = useState(() => robot.link?.since ?? null)
+  // Each code replaces the robot's previous one, so ask exactly once per
+  // round: a query, unlike an effect, is not run twice on mount.
+  const [round, setRound] = useState(0)
+  const issue = useQuery({
+    queryKey: ['admin', 'link-code', robot.id, round],
+    queryFn: () => adminApi.linkCode(robot.id),
+    staleTime: Infinity,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+  // errText is a new function each render; the error alone decides.
+  useEffect(() => {
+    if (issue.error) toast.error(errText(issue.error))
+  }, [issue.error]) // eslint-disable-line react-hooks/exhaustive-deps
+  const robots = useQuery({ queryKey: adminKeys.robots, queryFn: ({ signal }) => adminApi.robots(signal), refetchInterval: 2_000 })
+  const live = robots.data?.find((r) => r.id === robot.id)?.link
+  const paired = live && live.since !== before ? live : null
+
+  const code = issue.data?.code
+  const left = issue.data ? Math.max(0, Math.round((Date.parse(issue.data.expires_at) - now) / 1000)) : 0
+  const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('admin.robots.link.title', { name: robot.name })}</DialogTitle>
+        </DialogHeader>
+        {paired ? (
+          <div className="flex flex-col items-center gap-3 py-6 text-center">
+            <CheckCircle2 className="size-14 text-status-ready" strokeWidth={1.5} />
+            <p className="text-lg font-medium">{t('admin.robots.link.paired', { device: paired.device })}</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <p
+              className="tabular rounded-lg bg-muted py-5 text-center font-mono text-4xl font-semibold tracking-[0.2em] select-all"
+              aria-live="polite"
+            >
+              {code ? `${code.slice(0, 4)}-${code.slice(4)}` : <Loader2 className="mx-auto size-9 animate-spin" />}
+            </p>
+            <p className="text-sm">{t('admin.robots.link.steps')}</p>
+            {issue.data && (
+              <p className={cn('text-sm', left === 0 ? 'text-status-late' : 'text-muted-foreground')}>
+                {left === 0 ? t('admin.robots.link.expired') : t('admin.robots.link.expiresIn', { time })}
+              </p>
+            )}
+            {left > 0 && (
+              <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                {t('admin.robots.link.waiting')}
+              </p>
+            )}
+            {robot.link && <p className="text-sm text-status-late">{t('admin.robots.link.repairWarning')}</p>}
+          </div>
+        )}
+        <DialogFooter>
+          {!paired && (
+            <Button variant="outline" disabled={issue.isFetching} onClick={() => setRound((n) => n + 1)}>
+              {t('admin.robots.link.newCode')}
+            </Button>
+          )}
+          <Button onClick={onClose}>{paired ? t('admin.common.done') : t('admin.common.cancel')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 
@@ -227,7 +322,7 @@ function AddRobotDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const qc = useQueryClient()
   const errText = useErrorText()
-  const [form, setForm] = useState<RobotAdd>({ name: '', driver: 'autoxing_local', address: '', serial: '', trays: 4 })
+  const [form, setForm] = useState<RobotAdd>({ name: '', driver: 'autoxing_link', address: '', serial: '', trays: 4 })
   const set = <K extends keyof RobotAdd>(k: K, v: RobotAdd[K]) => setForm((f) => ({ ...f, [k]: v }))
   const add = useMutation({
     mutationFn: () => adminApi.addRobot(form),
@@ -261,22 +356,23 @@ function AddRobotDialog({ onClose }: { onClose: () => void }) {
           <Field label={t('admin.robots.driver')} error={errors.driver}>
             {(id) => (
               <NativeSelect id={id} value={form.driver} onChange={(e) => set('driver', e.target.value as RobotAdd['driver'])}>
+                <option value="autoxing_link">{t('admin.robots.drivers.autoxing_link')}</option>
                 <option value="autoxing_local">{t('admin.robots.drivers.autoxing_local')}</option>
                 <option value="fake">{t('admin.robots.drivers.fake')}</option>
               </NativeSelect>
             )}
           </Field>
           {form.driver === 'autoxing_local' && (
-            <>
-              <Field label={t('admin.robots.address')} hint={t('admin.robots.addressHint')} error={errors.address}>
-                {(id, invalid) => (
-                  <Input id={id} required aria-invalid={invalid} placeholder="192.168.100.192" value={form.address} onChange={(e) => set('address', e.target.value)} />
-                )}
-              </Field>
-              <Field label={t('admin.robots.serial')} hint={t('admin.robots.serialHint')} error={errors.serial}>
-                {(id) => <Input id={id} value={form.serial} onChange={(e) => set('serial', e.target.value)} />}
-              </Field>
-            </>
+            <Field label={t('admin.robots.address')} hint={t('admin.robots.addressHint')} error={errors.address}>
+              {(id, invalid) => (
+                <Input id={id} required aria-invalid={invalid} placeholder="192.168.100.192" value={form.address} onChange={(e) => set('address', e.target.value)} />
+              )}
+            </Field>
+          )}
+          {form.driver !== 'fake' && (
+            <Field label={t('admin.robots.serial')} hint={t('admin.robots.serialHint')} error={errors.serial}>
+              {(id) => <Input id={id} value={form.serial} onChange={(e) => set('serial', e.target.value)} />}
+            </Field>
           )}
           <Field label={t('admin.robots.trays')} error={errors.trays}>
             {(id, invalid) => (

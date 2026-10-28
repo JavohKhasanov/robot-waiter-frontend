@@ -73,3 +73,32 @@ test('manager: orders, reports, menu, screens and journals only', { timeout: 60_
   await p.goto(`${WEB}/admin/staff`)
   await p.waitText('faqat administrator uchun')
 })
+
+test('a robot reached through its app pairs with the code from the panel', { timeout: 60_000 }, async () => {
+  const admin = await token('admin')
+  const robots = (await api('/admin/robots', { token: admin })).robots
+  let robot = robots.find((r) => r.name === 'E2E link')
+  robot ??= (await api('/admin/robots', { method: 'POST', token: admin, body: { name: 'E2E link', driver: 'autoxing_link', address: '', serial: '', trays: 4 } })).robot
+  const p = await browser.page(1440, 900)
+  try {
+    await signIn(p, `${WEB}/admin/robots`, 'admin')
+    await p.waitText('E2E link')
+    await p.eval(`[...document.querySelectorAll('section')].find(s => s.querySelector('h2')?.textContent.includes('E2E link')).querySelector('header button').click()`)
+    await p.waitFor(`/[A-Z0-9]{4}-[A-Z0-9]{4}/.test(document.querySelector('[role=dialog]')?.innerText ?? '')`)
+    const code = await p.eval(`document.querySelector('[role=dialog]').innerText.match(/[A-Z0-9]{4}-[A-Z0-9]{4}/)[0]`)
+    // The code shown is the one the server holds: the robot's app can use it.
+    const paired = await api('/robot-link/pair', { method: 'POST', body: { code: code.toLowerCase(), name: 'e2e' } })
+    assert.equal(paired.robot_id, robot.id)
+    assert.deepEqual(p.errors, [])
+  } catch (e) {
+    console.log('screenshot:', await p.shot('robot-link'))
+    throw e
+  } finally {
+    // Out of the fleet, so the kitchen never offers it for a trip.
+    await api(`/admin/robots/${robot.id}`, {
+      method: 'PUT',
+      token: admin,
+      body: { name: robot.name, address: '', trays: robot.trays, kitchen_point_id: '', home_point_id: '', active: false },
+    })
+  }
+})

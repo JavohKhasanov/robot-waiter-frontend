@@ -48,8 +48,11 @@ export type TableInput = Omit<AdminTable, 'id'>
 export type MapPoint = { robot_id: string; robot_name: string; robot_active: boolean; id: string; name: string; kind: string }
 
 export type RobotPoint = { id: string; name: string; kind: string }
+export type RobotDriver = 'autoxing_link' | 'autoxing_local' | 'fake'
+/** The live link of a robot reached through its own app. */
+export type RobotLink = { app: string; device: string; api: string; since: string }
 export type AdminRobot = Robot & {
-  driver: 'autoxing_local' | 'fake'
+  driver: RobotDriver
   address: string
   serial: string
   map_id: string
@@ -57,8 +60,10 @@ export type AdminRobot = Robot & {
   home_point_id: string
   active: boolean
   points: RobotPoint[]
+  link: RobotLink | null
 }
-export type RobotAdd = { name: string; driver: 'autoxing_local' | 'fake'; address: string; serial: string; trays: number }
+export type RobotAdd = { name: string; driver: RobotDriver; address: string; serial: string; trays: number }
+export type LinkCode = { code: string; expires_at: string }
 export type RobotUpdate = {
   name: string
   address: string
@@ -228,6 +233,8 @@ export const adminApi = {
   syncRobot: (id: string) =>
     request<AdminRobot>(`/api/v1/admin/robots/${enc(id)}/sync`, { method: 'POST', timeoutMs: 30_000 }),
   testRobot: (id: string) => request<Robot>(`/api/v1/admin/robots/${enc(id)}/test`, { method: 'POST', timeoutMs: 30_000 }),
+  /** A code to type on the robot's screen, pairing its app (robot link). */
+  linkCode: (id: string) => request<LinkCode>(`/api/v1/admin/robots/${enc(id)}/link-code`, { method: 'POST' }),
 
   users: (signal?: AbortSignal) => request<{ users: StaffUser[] }>('/api/v1/admin/users', { signal }).then((r) => r.users),
   createUser: (body: { name: string; login: string; role: StaffRole; password: string }) =>
