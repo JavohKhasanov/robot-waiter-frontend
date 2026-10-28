@@ -33,8 +33,15 @@ export function LoadDialog({ robot, orders, locale, open, onOpenChange }: Props)
 
   const byId = new Map(orders.map((o) => [o.id, o]))
   const full = picked.length >= robot.trays
+  // A table's ready orders go together: one stop, and no second robot to
+  // the same table while this one is out (the server refuses that).
   const toggle = (id: string) =>
-    setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < robot.trays ? [...p, id] : p))
+    setPicked((p) => {
+      if (p.includes(id)) return p.filter((x) => x !== id)
+      const table = byId.get(id)?.table.id
+      const same = orders.filter((o) => o.id !== id && o.table.id === table && !p.includes(o.id)).map((o) => o.id)
+      return [...p, id, ...same].slice(0, Math.max(p.length, robot.trays))
+    })
 
   const submit = () =>
     action.mutate(
