@@ -37,7 +37,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   try {
     res = await fetch(path, {
       ...rest,
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+      signal: signal ? either(signal, timeout) : timeout,
       headers: {
         Accept: 'application/json',
         ...(body === undefined || form ? {} : { 'Content-Type': 'application/json' }),
@@ -61,4 +61,16 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   // 204, or 202 for work the server started: no body.
   const text = await res.text()
   return (text ? JSON.parse(text) : undefined) as T
+}
+
+/**
+ * A signal that aborts when either does. AbortSignal.any needs Chrome 116;
+ * the robot's WebView may be as old as 111, the floor Tailwind sets.
+ */
+function either(a: AbortSignal, b: AbortSignal): AbortSignal {
+  if (a.aborted) return a
+  if (b.aborted) return b
+  const c = new AbortController()
+  for (const s of [a, b]) s.addEventListener('abort', () => c.abort(s.reason), { once: true })
+  return c.signal
 }

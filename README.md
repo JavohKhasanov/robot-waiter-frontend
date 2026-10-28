@@ -72,6 +72,10 @@ synthesised with Web Audio.
 - A forgotten cart is cleared after `idle_seconds` (restaurant setting)
   plus a 20 s on-screen countdown, and the language returns to the default.
 - For a one-URL demo run `make demo` in robot-waiter-backend.
+- The robot screen runs inside an Android WebView (robot-waiter-mobile) whose
+  Chrome may be older than a desktop's. The floor is Chrome 111 (Tailwind 4);
+  do not use newer web APIs without a fallback (`AbortSignal.any` needs 116,
+  hence `either()` in `src/lib/api/client.ts`).
 
 ## End-to-end checks
 
