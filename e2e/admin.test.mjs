@@ -16,8 +16,8 @@ test('administrator: every page opens', { timeout: 120_000 }, async () => {
   const p = await browser.page(1440, 900)
   await signIn(p, `${WEB}/admin/`, 'admin')
   for (const [path, marker] of [
-    ['orders', 'Tarkibi'],
-    ['reports', 'Eng koʻp buyurtma qilingan taomlar'],
+    ['orders', 'Kun boʻyicha barcha buyurtmalar'],
+    ['reports', 'Biznes kunlari boʻyicha'],
     ['menu', 'Kategoriyalar'],
     ['tables', 'Robot nuqtasi'],
     ['robots', 'Xaritani oʻqish'],
@@ -67,7 +67,7 @@ test('a dish switched off in the panel is off for guests', { timeout: 60_000 }, 
 test('manager: orders, reports, menu, screens and journals only', { timeout: 60_000 }, async () => {
   const p = await browser.page(1440, 900)
   await signIn(p, `${WEB}/admin/`, 'menejer')
-  await p.waitText('Tarkibi')
+  await p.waitText('Kun boʻyicha barcha buyurtmalar')
   const nav = await p.eval(`[...document.querySelectorAll('aside nav a')].map(a => a.textContent.trim())`)
   assert.deepEqual(nav, ['Buyurtmalar', 'Hisobotlar', 'Menyu', 'Ekranlar', 'Jurnallar', 'Oshxona ekrani'])
   await p.goto(`${WEB}/admin/staff`)
