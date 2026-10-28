@@ -9,6 +9,7 @@ import type { KitchenBoard, Order, OrderStatus } from '@/lib/api/types'
 import { isOrderMessage, upsertOrder } from '@/lib/orders'
 import { type RealtimeMessage, useRealtime } from '@/lib/realtime/socket'
 import { isTripMessage } from '@/lib/trips'
+import { hallKey } from './hall-view'
 import { applyTripMessage, robotKeys } from './use-robots'
 
 /**
@@ -48,6 +49,8 @@ export function useBoard(onNewOrder: (o: Order) => void, onTripEvent: (m: Realti
   const connection = useRealtime(
     ['kitchen'],
     (m) => {
+      // Any order or trip change may recolour a table in the hall view.
+      if (isTripMessage(m.type) || isOrderMessage(m.type)) void qc.invalidateQueries({ queryKey: hallKey })
       if (isTripMessage(m.type)) {
         applyTripMessage(qc, m)
         onTripEvent(m)

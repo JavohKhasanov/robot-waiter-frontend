@@ -14,6 +14,7 @@ import { useDevice } from '@/stores/device'
 import { BoardColumn } from './components/board-column'
 import { KitchenHeader } from './components/kitchen-header'
 import { RobotPanel } from './components/robot-panel'
+import { HallView } from './hall-view'
 import { StartShift, enterShiftMode } from './components/start-shift'
 import { playAlert, playNewOrderChime, unlockAudio } from './sound'
 import { BOARD_STATUSES, useBoard } from './use-board'
@@ -40,6 +41,7 @@ export function KitchenScreen() {
 }
 
 function KitchenBoard({ locale }: { locale: string }) {
+  const view = useDevice((s) => s.kitchenView)
   const { t } = useTranslation()
   const [started, setStarted] = useState(false)
 
@@ -115,7 +117,9 @@ function KitchenBoard({ locale }: { locale: string }) {
           </div>
         ))}
       </div>
-      {query.isPending ? (
+      {view === 'hall' ? (
+        <HallView locale={locale} now={now} />
+      ) : query.isPending ? (
         <div className={`grid min-h-0 gap-4 p-4 ${grid}`}>
           {BOARD_STATUSES.map((s) => (
             <Skeleton key={s} className="rounded-2xl" />

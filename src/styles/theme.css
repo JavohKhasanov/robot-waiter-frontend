@@ -31,6 +31,8 @@
   --status-waiting: oklch(0.76 0.15 75);
   --status-late: oklch(0.6 0.21 27);
   --status-ready: oklch(0.62 0.15 150);
+  /* a robot on its way to a table (hall view) */
+  --status-moving: oklch(0.55 0.19 300);
 }
 
 .dark {
@@ -51,4 +53,5 @@
   --status-waiting: oklch(0.8 0.15 80);
   --status-late: oklch(0.66 0.2 27);
   --status-ready: oklch(0.7 0.15 150);
+  --status-moving: oklch(0.68 0.17 300);
 }

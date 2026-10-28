@@ -48,6 +48,19 @@ export type Table = {
   number: number
   name: Text
   seats: number | null
+  /** What the table waits for (hall view); see lib/hall. */
+  status?: HallStatus
+}
+
+export type HallStatus = 'free' | 'ordered' | 'ready' | 'delivering' | 'served' | 'problem'
+
+export type HallTable = Table & {
+  status: HallStatus
+  /** When it took this status; null while free. */
+  since: string | null
+  orders: { id: string; number: number; status: OrderStatus }[]
+  /** The robot on its way or standing there. */
+  robot?: string
 }
 
 export type CreateOrderRequest = {

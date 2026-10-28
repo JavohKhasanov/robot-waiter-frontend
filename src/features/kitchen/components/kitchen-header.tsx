@@ -17,6 +17,8 @@ export function KitchenHeader({ connection, now }: Props) {
   const { t } = useTranslation()
   const locale = useDevice((s) => s.kitchenLocale)
   const setLocale = useDevice((s) => s.setKitchenLocale)
+  const view = useDevice((s) => s.kitchenView)
+  const setView = useDevice((s) => s.setKitchenView)
   const user = useStaff((s) => s.user)
   const live = connection === 'open'
   const clock = new Date(now).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -34,6 +36,24 @@ export function KitchenHeader({ connection, now }: Props) {
         <span className={cn('size-2.5 rounded-full', live ? 'bg-status-ready' : 'animate-pulse bg-status-waiting')} />
         {live ? t('kitchen.live') : t('kitchen.reconnecting')}
       </span>
+
+      <div role="radiogroup" aria-label={t('hall.title')} className="ml-4 flex rounded-full bg-muted p-1">
+        {(['board', 'hall'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={v === view}
+            onClick={() => setView(v)}
+            className={cn(
+              'h-12 rounded-full px-5 text-lg font-semibold',
+              v === view ? 'bg-card text-foreground shadow-sm ring-1 ring-border' : 'text-muted-foreground',
+            )}
+          >
+            {t(v === 'board' ? 'hall.board' : 'hall.title')}
+          </button>
+        ))}
+      </div>
 
       <div role="radiogroup" className="ml-auto flex rounded-full bg-muted p-1">
         {LOCALES.map((l) => (

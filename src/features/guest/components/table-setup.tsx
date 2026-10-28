@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Table, Text } from '@/lib/api/types'
+import { hallTone } from '@/lib/hall'
 import { pick } from '@/lib/i18n/pick'
 import { cn } from '@/lib/utils'
 import { useDevice } from '@/stores/device'
@@ -38,7 +39,15 @@ export function TableSetup({ tables, locale, fallbackLocale }: Props) {
               )}
             >
               <span className="tabular text-[2.6rem] leading-none font-semibold tracking-[-0.02em]">{tb.number}</span>
-              <span className="text-base text-muted-foreground">{text(tb.name)}</span>
+              <span className="flex w-full items-center justify-between gap-2 text-base text-muted-foreground">
+                {text(tb.name)}
+                {tb.status && tb.status !== 'free' && (
+                  <span className="inline-flex items-center gap-1.5 text-sm">
+                    <span className={cn('size-2.5 rounded-full', hallTone[tb.status].dot)} />
+                    {t(`hall.status.${tb.status}`)}
+                  </span>
+                )}
+              </span>
             </button>
           ))}
         </div>

@@ -15,6 +15,8 @@ type DeviceState = {
   theme: ThemePref | null
   /** Language of the kitchen board on this device. */
   kitchenLocale: string
+  /** The kitchen's view: the order board or the hall's tables. */
+  kitchenView: 'board' | 'hall'
   /** Language of the admin panel in this browser. */
   adminLocale: string
   /** Orders placed from this screen, newest first, so a reload can find them. */
@@ -24,6 +26,7 @@ type DeviceState = {
   setTable: (id: string | null) => void
   setTheme: (t: ThemePref | null) => void
   setKitchenLocale: (l: string) => void
+  setKitchenView: (v: 'board' | 'hall') => void
   setAdminLocale: (l: string) => void
   rememberOrder: (o: RecentOrder) => void
 }
@@ -42,6 +45,7 @@ export const useDevice = create<DeviceState>()(
       tableId: null,
       theme: null,
       kitchenLocale: 'uz',
+      kitchenView: 'board',
       adminLocale: 'uz',
       recentOrders: [],
       setDeviceKey: (deviceKey) => set({ deviceKey, deviceRevoked: false }),
@@ -49,6 +53,7 @@ export const useDevice = create<DeviceState>()(
       setTable: (tableId) => set({ tableId }),
       setTheme: (theme) => set({ theme }),
       setKitchenLocale: (kitchenLocale) => set({ kitchenLocale }),
+      setKitchenView: (kitchenView) => set({ kitchenView }),
       setAdminLocale: (adminLocale) => set({ adminLocale }),
       rememberOrder: (o) =>
         set((s) => ({
