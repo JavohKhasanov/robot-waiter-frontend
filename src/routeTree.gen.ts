@@ -22,6 +22,7 @@ import { Route as AdminScreensRouteImport } from './routes/admin/screens'
 import { Route as AdminSettingsRouteImport } from './routes/admin/settings'
 import { Route as AdminStaffRouteImport } from './routes/admin/staff'
 import { Route as AdminTablesRouteImport } from './routes/admin/tables'
+import { Route as CTokenRouteImport } from './routes/c.$token'
 import { Route as GuestIndexRouteImport } from './routes/guest/index'
 import { Route as KitchenIndexRouteImport } from './routes/kitchen/index'
 import { Route as GuestOrdersOrderIdRouteImport } from './routes/guest/orders.$orderId'
@@ -91,6 +92,11 @@ const AdminTablesRoute = AdminTablesRouteImport.update({
   path: '/tables',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const CTokenRoute = CTokenRouteImport.update({
+  id: '/c/$token',
+  path: '/c/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GuestIndexRoute = GuestIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -120,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/admin/tables': typeof AdminTablesRoute
+  '/c/$token': typeof CTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/guest/': typeof GuestIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
@@ -136,6 +143,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/admin/tables': typeof AdminTablesRoute
+  '/c/$token': typeof CTokenRoute
   '/admin': typeof AdminIndexRoute
   '/guest': typeof GuestIndexRoute
   '/kitchen': typeof KitchenIndexRoute
@@ -155,6 +163,7 @@ export interface FileRoutesById {
   '/admin/settings': typeof AdminSettingsRoute
   '/admin/staff': typeof AdminStaffRoute
   '/admin/tables': typeof AdminTablesRoute
+  '/c/$token': typeof CTokenRoute
   '/admin/': typeof AdminIndexRoute
   '/guest/': typeof GuestIndexRoute
   '/kitchen/': typeof KitchenIndexRoute
@@ -175,6 +184,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/staff'
     | '/admin/tables'
+    | '/c/$token'
     | '/admin/'
     | '/guest/'
     | '/kitchen/'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/staff'
     | '/admin/tables'
+    | '/c/$token'
     | '/admin'
     | '/guest'
     | '/kitchen'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/admin/staff'
     | '/admin/tables'
+    | '/c/$token'
     | '/admin/'
     | '/guest/'
     | '/kitchen/'
@@ -219,6 +231,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRouteRoute: typeof AdminRouteRouteWithChildren
   GuestRouteRoute: typeof GuestRouteRouteWithChildren
+  CTokenRoute: typeof CTokenRoute
   KitchenIndexRoute: typeof KitchenIndexRoute
 }
 
@@ -315,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminTablesRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/c/$token': {
+      id: '/c/$token'
+      path: '/c/$token'
+      fullPath: '/c/$token'
+      preLoaderRoute: typeof CTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/guest/': {
       id: '/guest/'
       path: '/'
@@ -387,6 +407,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRouteRoute: AdminRouteRouteWithChildren,
   GuestRouteRoute: GuestRouteRouteWithChildren,
+  CTokenRoute: CTokenRoute,
   KitchenIndexRoute: KitchenIndexRoute,
 }
 export const routeTree = rootRouteImport

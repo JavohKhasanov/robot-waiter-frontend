@@ -3,6 +3,7 @@ import type { Dish } from '@/lib/api/types'
 import { useSurface } from '@/hooks/use-surface'
 import { useApplyTheme } from '@/hooks/use-theme'
 import { useDevice } from '@/stores/device'
+import { CallBanner, CallUnderway } from './call-screen'
 import { DeliveryScreen } from './delivery-screen'
 import { DeviceSettings } from './components/device-settings'
 import { DishDialog } from './components/dish-dialog'
@@ -39,7 +40,10 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
   // A screen mounted on a robot shows the delivery instead of the menu
   // while the robot is on a trip.
   const robot = useGuestRobot(paired)
-  const tableId = useDevice((s) => s.tableId)
+  const deviceTable = useDevice((s) => s.tableId)
+  // Called to a table, the robot serves that table instead of its own.
+  const call = robot.call
+  const tableId = call?.status === 'arrived' ? call.table.id : deviceTable
   const setTable = useDevice((s) => s.setTable)
   const online = useOnline()
   const [dialogDish, setDialogDish] = useState<Dish | null>(null)
@@ -80,6 +84,8 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
       <DeliveryScreen trip={robot.trip} handoverSeconds={robot.query.data?.handover_seconds ?? 120} languages={ctx !== null} />
     )
     body = ctx ? <GuestProvider value={ctx}>{delivery}</GuestProvider> : delivery
+  } else if (call?.status === 'sent') {
+    body = <CallUnderway call={call} />
   } else if (!table || !ctx) {
     body = (
       <div className="h-dvh overflow-y-auto">
@@ -91,7 +97,10 @@ export function GuestShell({ children, tableNumber, onTableApplied }: Props) {
       <GuestProvider value={ctx}>
         <div className="grid h-dvh grid-rows-[auto_auto_1fr]">
           <GuestHeader table={table} onOpenSettings={() => setSettingsOpen(true)} />
-          <div>{(!online || menuQ.isRefetchError) && <OfflineBanner />}</div>
+          <div>
+            {(!online || menuQ.isRefetchError) && <OfflineBanner />}
+            {call?.status === 'arrived' && <CallBanner />}
+          </div>
           <div className="min-h-0">{children}</div>
         </div>
         <DishDialog dish={dialogDish} onClose={() => setDialogDish(null)} />

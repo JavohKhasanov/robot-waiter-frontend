@@ -86,7 +86,7 @@ export function useTripAction() {
     },
     onError: (err) => {
       void qc.invalidateQueries({ queryKey: robotKeys.trips })
-      const known = err instanceof ApiError && ['robot_busy', 'loading_not_confirmed', 'orders_not_loadable', 'robot_fault'].includes(err.code)
+      const known = err instanceof ApiError && ['robot_busy', 'robot_on_call', 'loading_not_confirmed', 'orders_not_loadable', 'robot_fault'].includes(err.code)
       toast.error(known ? t(`kitchen.robot.errors.${err.code}` as 'kitchen.robot.errors.robot_busy') : t('kitchen.failed', { message: err.message }))
     },
   })

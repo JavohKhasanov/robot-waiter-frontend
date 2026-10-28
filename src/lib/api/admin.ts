@@ -43,8 +43,17 @@ export type DishInput = {
   active: boolean
 }
 
-export type AdminTable = { id: string; number: number; name: Text; seats: number | null; point_id: string; active: boolean }
-export type TableInput = Omit<AdminTable, 'id'>
+export type AdminTable = {
+  id: string
+  number: number
+  name: Text
+  seats: number | null
+  point_id: string
+  active: boolean
+  /** The secret in the table's QR code; /c/<token> calls a robot. */
+  call_token: string
+}
+export type TableInput = Omit<AdminTable, 'id' | 'call_token'>
 export type MapPoint = { robot_id: string; robot_name: string; robot_active: boolean; id: string; name: string; kind: string }
 
 export type RobotPoint = { id: string; name: string; kind: string }
@@ -221,6 +230,8 @@ export const adminApi = {
     request<void>('/api/v1/admin/menu/order', { method: 'POST', body: { kind, ids } }),
 
   tables: (signal?: AbortSignal) => request<{ tables: AdminTable[]; points: MapPoint[] }>('/api/v1/admin/tables', { signal }),
+  /** Retires the table's printed QR code and makes a new one. */
+  newCallToken: (id: string) => request<AdminTable>(`/api/v1/admin/tables/${enc(id)}/call-token`, { method: 'POST' }),
   saveTable: (id: string | null, body: TableInput) =>
     request<AdminTable>(id ? `/api/v1/admin/tables/${enc(id)}` : '/api/v1/admin/tables', { method: id ? 'PUT' : 'POST', body }),
 

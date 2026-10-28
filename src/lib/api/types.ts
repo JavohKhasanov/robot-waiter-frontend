@@ -52,7 +52,7 @@ export type Table = {
   status?: HallStatus
 }
 
-export type HallStatus = 'free' | 'ordered' | 'ready' | 'delivering' | 'served' | 'problem'
+export type HallStatus = 'free' | 'ordered' | 'ready' | 'called' | 'delivering' | 'served' | 'problem'
 
 export type HallTable = Table & {
   status: HallStatus
@@ -61,6 +61,25 @@ export type HallTable = Table & {
   orders: { id: string; number: number; status: OrderStatus }[]
   /** The robot on its way or standing there. */
   robot?: string
+  /** The robot call open for the table. */
+  call: { id: string; status: CallStatus } | null
+}
+
+export type CallStatus = 'waiting' | 'sent' | 'arrived' | 'done' | 'cancelled' | 'failed'
+
+/** A robot called to a table, from its QR code or by staff. */
+export type RobotCall = {
+  id: string
+  status: CallStatus
+  source: 'qr' | 'staff'
+  table: { id: string; number: number; name: Text }
+  robot_id: string | null
+  robot?: string
+  failure?: string
+  created_at: string
+  sent_at: string | null
+  arrived_at: string | null
+  leave_at: string | null
 }
 
 export type CreateOrderRequest = {
@@ -197,6 +216,8 @@ export type GuestRobot = {
   robot: { id: string; name: string; trays: number } | null
   trip: RobotTrip | null
   handover_seconds: number
+  /** The table the robot was called to: the screen serves it. */
+  call: RobotCall | null
 }
 
 export type TrayCheck = { correct: boolean; tray: number; order_number?: number; table_number: number }

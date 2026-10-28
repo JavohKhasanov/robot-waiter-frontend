@@ -31,6 +31,9 @@ export const guestApi = {
 
   checkTray: (tray: number) => request<TrayCheck>(`${base}/robot/trays/${tray}/check`, { method: 'POST' }),
 
+  /** The guest at a called robot is done: it leaves now. */
+  releaseCall: () => request<GuestRobot>(`${base}/robot/call/release`, { method: 'POST' }),
+
   /** The guest took their order; the robot moves on. */
   handover: (stopId: string) => request<GuestRobot>(`${base}/robot/handover`, { method: 'POST', body: { stop_id: stopId } }),
 }

@@ -1,5 +1,5 @@
 import { staffRequest as request } from '@/lib/auth/staff'
-import type { HallTable, KitchenBoard, Order, Robot, Trip } from './types'
+import type { HallTable, KitchenBoard, Order, Robot, RobotCall, Trip } from './types'
 
 const base = '/api/v1/kitchen/orders'
 const one = (id: string) => `${base}/${encodeURIComponent(id)}`
@@ -8,6 +8,10 @@ const trip = (id: string) => `/api/v1/kitchen/trips/${encodeURIComponent(id)}`
 export const kitchenApi = {
   board: (signal?: AbortSignal) => request<KitchenBoard>(base, { signal }),
   hall: (signal?: AbortSignal) => request<{ tables: HallTable[]; server_time: string }>('/api/v1/kitchen/hall', { signal }),
+  /** Sends a robot to a table, for a guest who asked a waiter. */
+  sendToTable: (robotId: string, tableId: string) =>
+    request<RobotCall>('/api/v1/kitchen/calls', { method: 'POST', body: { robot_id: robotId, table_id: tableId } }),
+  cancelCall: (id: string) => request<void>(`/api/v1/kitchen/calls/${encodeURIComponent(id)}/cancel`, { method: 'POST' }),
   start: (id: string) => request<Order>(`${one(id)}/start`, { method: 'POST' }),
   ready: (id: string) => request<Order>(`${one(id)}/ready`, { method: 'POST' }),
   itemReady: (id: string, itemId: string, ready: boolean) =>

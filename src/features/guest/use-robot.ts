@@ -25,6 +25,11 @@ export function useGuestRobot(enabled: boolean) {
   useRealtime(
     robotId ? [`robot:${robotId}`] : [],
     (m) => {
+      // A call brings the robot to a table: reload to serve that table.
+      if (m.type.startsWith('call.')) {
+        void qc.invalidateQueries({ queryKey: robotKey })
+        return
+      }
       if (!isTripMessage(m.type) || !m.data) return
       const trip = m.data as RobotTrip
       qc.setQueryData<GuestRobot>(robotKey, (g) => {
@@ -37,5 +42,11 @@ export function useGuestRobot(enabled: boolean) {
   )
 
   const trip = query.data?.trip
-  return { query, trip: trip && isActiveTrip(trip) ? trip : null }
+  const call = query.data?.call
+  return {
+    query,
+    trip: trip && isActiveTrip(trip) ? trip : null,
+    /** The table the robot was called to, while on its way or there. */
+    call: call && (call.status === 'sent' || call.status === 'arrived') ? call : null,
+  }
 }

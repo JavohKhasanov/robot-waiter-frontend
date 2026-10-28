@@ -49,8 +49,8 @@ export function useBoard(onNewOrder: (o: Order) => void, onTripEvent: (m: Realti
   const connection = useRealtime(
     ['kitchen'],
     (m) => {
-      // Any order or trip change may recolour a table in the hall view.
-      if (isTripMessage(m.type) || isOrderMessage(m.type)) void qc.invalidateQueries({ queryKey: hallKey })
+      // Any order, trip or robot call may recolour a table in the hall view.
+      if (isTripMessage(m.type) || isOrderMessage(m.type) || m.type.startsWith('call.')) void qc.invalidateQueries({ queryKey: hallKey })
       if (isTripMessage(m.type)) {
         applyTripMessage(qc, m)
         onTripEvent(m)
